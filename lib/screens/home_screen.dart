@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../providers/product_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../core/theme/app_theme.dart';
@@ -21,7 +20,6 @@ class HomeScreen extends StatelessWidget {
             _buildHeader(context),
             const SizedBox(height: 8),
             const Expanded(child: _SwipeArea()),
-            _buildActionButtons(context),
             const SizedBox(height: 16),
           ],
         ),
@@ -59,7 +57,6 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          // Quick stats
           _StatBadge(icon: '❤️', count: wishCount),
           const SizedBox(width: 12),
           _StatBadge(icon: '🛒', count: cartCount),
@@ -67,88 +64,9 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildActionButtons(BuildContext context) {
-    final productProv = context.read<ProductProvider>();
-    final wishlist = context.read<WishlistProvider>();
-    final cart = context.read<CartProvider>();
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 48),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          // Skip
-          _ActionButton(
-            icon: Icons.close,
-            color: AppTheme.grey,
-            size: 52,
-            onTap: () {
-              final top = productProv.topCard;
-              if (top != null) productProv.removeTopCard();
-            },
-          ),
-          // Cart
-          _ActionButton(
-            icon: Icons.shopping_bag_outlined,
-            color: AppTheme.cartColor,
-            size: 48,
-            onTap: () {
-              final top = productProv.topCard;
-              if (top != null) {
-                cart.addToCart(top);
-                productProv.removeTopCard();
-                ScaffoldMessenger.of(context)
-                  ..clearSnackBars()
-                  ..showSnackBar(SnackBar(
-                    content: const Text('🛒 Added to Cart',
-                        style: TextStyle(
-                            color: AppTheme.black,
-                            fontWeight: FontWeight.w700)),
-                    backgroundColor: AppTheme.cartColor,
-                    duration: const Duration(milliseconds: 1200),
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    margin: const EdgeInsets.all(16),
-                  ));
-              }
-            },
-          ),
-          // Wishlist
-          _ActionButton(
-            icon: Icons.favorite_border,
-            color: AppTheme.wishlistColor,
-            size: 52,
-            onTap: () {
-              final top = productProv.topCard;
-              if (top != null) {
-                wishlist.addToWishlist(top);
-                productProv.removeTopCard();
-                ScaffoldMessenger.of(context)
-                  ..clearSnackBars()
-                  ..showSnackBar(SnackBar(
-                    content: const Text('❤️ Added to Wishlist',
-                        style: TextStyle(
-                            color: AppTheme.black,
-                            fontWeight: FontWeight.w700)),
-                    backgroundColor: AppTheme.wishlistColor,
-                    duration: const Duration(milliseconds: 1200),
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    margin: const EdgeInsets.all(16),
-                  ));
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
 }
 
-// ── Sub-widgets ────────────────────────────────────────────────────────────
+// ── Sub-widgets ─────────────────────────────────────────────────────────────
 
 class _SwipeArea extends StatelessWidget {
   const _SwipeArea();
@@ -215,36 +133,6 @@ class _Hint extends StatelessWidget {
               color: color.withOpacity(0.8), fontSize: 10, letterSpacing: 1),
         ),
       ],
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final double size;
-  final VoidCallback onTap;
-  const _ActionButton({
-    required this.icon,
-    required this.color,
-    required this.size,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: color, width: 2),
-          color: color.withOpacity(0.1),
-        ),
-        child: Icon(icon, color: color, size: size * 0.45),
-      ),
     );
   }
 }
