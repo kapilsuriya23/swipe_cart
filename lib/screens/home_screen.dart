@@ -6,7 +6,7 @@ import '../providers/wishlist_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/swipe_card_stack.dart';
 
-/// Home screen – displays the swipeable product card stack.
+/// Home screen – 2×2 swipeable product card grid.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -18,9 +18,10 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           children: [
             _buildHeader(context),
+            _buildSwipeHints(),
             const SizedBox(height: 8),
             const Expanded(child: _SwipeArea()),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -64,9 +65,25 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+
+  /// Gesture hint bar showing updated swipe mappings.
+  Widget _buildSwipeHints() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _Hint(icon: '←', label: 'Wishlist', color: AppTheme.wishlistColor),
+          _Hint(icon: '↑', label: 'Cart', color: AppTheme.cartColor),
+          _Hint(icon: '↓', label: 'Refresh', color: AppTheme.grey),
+          _Hint(icon: '→', label: 'Wishlist', color: AppTheme.wishlistColor),
+        ],
+      ),
+    );
+  }
 }
 
-// ── Sub-widgets ─────────────────────────────────────────────────────────────
+// ── Sub-widgets ──────────────────────────────────────────────────────────────
 
 class _SwipeArea extends StatelessWidget {
   const _SwipeArea();
@@ -74,7 +91,7 @@ class _SwipeArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: 12),
       child: SwipeCardStack(),
     );
   }
@@ -130,7 +147,10 @@ class _Hint extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.dmMono(
-              color: color.withOpacity(0.8), fontSize: 10, letterSpacing: 1),
+              // ignore: deprecated_member_use
+              color: color.withOpacity(0.8),
+              fontSize: 10,
+              letterSpacing: 1),
         ),
       ],
     );

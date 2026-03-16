@@ -3,12 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/product_model.dart';
 import '../core/theme/app_theme.dart';
 
-/// A single swipeable product card displayed in the home stack.
+/// A single swipeable product card.
+/// [compact] = true renders a smaller layout for the 2×2 grid.
 class ProductCard extends StatelessWidget {
   final Product product;
   final double rotation;
-  final double swipeProgress; // -1.0 (left) to 1.0 (right), vertical for up/down
-  final double verticalProgress;
+  final double swipeProgress; // -1.0 (left)  →  1.0 (right)
+  final double verticalProgress; // -1.0 (up)    →  1.0 (down)
+  final bool compact;
 
   const ProductCard({
     super.key,
@@ -16,42 +18,46 @@ class ProductCard extends StatelessWidget {
     this.rotation = 0.0,
     this.swipeProgress = 0.0,
     this.verticalProgress = 0.0,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final radius = compact ? 16.0 : 24.0;
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.darkGrey,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: AppTheme.cardBorder, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.6),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.black.withOpacity(0.5),
+            blurRadius: compact ? 10 : 20,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(radius),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // ── Product Image ──────────────────────────────
             _buildImage(),
-
-            // ── Gradient overlay at bottom ─────────────────
             _buildGradientOverlay(),
-
-            // ── Product info ───────────────────────────────
-            _buildProductInfo(),
-
-            // ── Swipe indicator overlays ───────────────────
-            if (swipeProgress > 0.1) _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor, Alignment.topLeft),
-            if (swipeProgress < -0.1) _buildSwipeLabel('SKIP ✕', AppTheme.skipColor, Alignment.topRight),
-            if (verticalProgress > 0.1) _buildSwipeLabel('CART 🛒', AppTheme.cartColor, Alignment.bottomCenter),
-            if (verticalProgress < -0.1) _buildSwipeLabel('NEXT ↑', AppTheme.white, Alignment.topCenter),
+            compact ? _buildCompactInfo() : _buildFullInfo(),
+            // Swipe overlays
+            if (swipeProgress > 0.12)
+              _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
+                  Alignment.topLeft, swipeProgress.abs()),
+            if (swipeProgress < -0.12)
+              _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
+                  Alignment.topRight, swipeProgress.abs()),
+            if (verticalProgress < -0.12)
+              _buildSwipeLabel('CART 🛒', AppTheme.cartColor,
+                  Alignment.topCenter, verticalProgress.abs()),
+            if (verticalProgress > 0.12)
+              _buildSwipeLabel('REFRESH 🔄', AppTheme.white,
+                  Alignment.bottomCenter, verticalProgress.abs()),
           ],
         ),
       ),
@@ -64,14 +70,16 @@ class ProductCard extends StatelessWidget {
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => Container(
         color: AppTheme.lightGrey,
-        child: const Icon(Icons.image_not_supported, color: AppTheme.grey, size: 64),
+        child: const Icon(Icons.image_not_supported,
+            color: AppTheme.grey, size: 40),
       ),
       loadingBuilder: (_, child, progress) {
         if (progress == null) return child;
         return Container(
           color: AppTheme.lightGrey,
           child: const Center(
-            child: CircularProgressIndicator(color: AppTheme.grey, strokeWidth: 2),
+            child:
+                CircularProgressIndicator(color: AppTheme.grey, strokeWidth: 2),
           ),
         );
       },
@@ -83,7 +91,7 @@ class ProductCard extends StatelessWidget {
       bottom: 0,
       left: 0,
       right: 0,
-      height: 260,
+      height: compact ? 120 : 260,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -91,7 +99,7 @@ class ProductCard extends StatelessWidget {
             end: Alignment.topCenter,
             colors: [
               Colors.black.withOpacity(0.95),
-              Colors.black.withOpacity(0.7),
+              Colors.black.withOpacity(0.55),
               Colors.transparent,
             ],
           ),
@@ -100,7 +108,46 @@ class ProductCard extends StatelessWidget {
     );
   }
 
-  Widget _buildProductInfo() {
+  /// Compact info for 2×2 grid cards.
+  Widget _buildCompactInfo() {
+    return Positioned(
+      bottom: 0,
+      left: 0,
+      right: 0,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              product.name,
+              style: GoogleFonts.dmSans(
+                color: AppTheme.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              '\$${product.price.toStringAsFixed(2)}',
+              style: GoogleFonts.dmSans(
+                color: AppTheme.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Full info for single large card layout.
+  Widget _buildFullInfo() {
     return Positioned(
       bottom: 0,
       left: 0,
@@ -129,7 +176,6 @@ class ProductCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            // Product name
             Text(
               product.name,
               style: GoogleFonts.dmSans(
@@ -140,38 +186,18 @@ class ProductCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            // Category
             Text(
               product.category,
-              style: GoogleFonts.dmSans(
-                color: AppTheme.grey,
-                fontSize: 13,
-              ),
+              style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13),
             ),
             const SizedBox(height: 12),
-            // Price + swipe hints
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '\$${product.price.toStringAsFixed(2)}',
-                  style: GoogleFonts.dmSans(
-                    color: AppTheme.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                // Mini action hints
-                Row(
-                  children: [
-                    _miniHint('←', 'skip', AppTheme.grey),
-                    const SizedBox(width: 8),
-                    _miniHint('↓', 'cart', AppTheme.cartColor),
-                    const SizedBox(width: 8),
-                    _miniHint('→', 'wish', AppTheme.wishlistColor),
-                  ],
-                ),
-              ],
+            Text(
+              '\$${product.price.toStringAsFixed(2)}',
+              style: GoogleFonts.dmSans(
+                color: AppTheme.white,
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),
@@ -179,44 +205,30 @@ class ProductCard extends StatelessWidget {
     );
   }
 
-  Widget _miniHint(String arrow, String label, Color color) {
-    return Column(
-      children: [
-        Text(arrow, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w700)),
-        Text(label, style: GoogleFonts.dmMono(color: color.withOpacity(0.7), fontSize: 8, letterSpacing: 1)),
-      ],
-    );
-  }
-
-  Widget _buildSwipeLabel(String text, Color color, Alignment alignment) {
-    double opacity;
-    if (alignment == Alignment.topLeft || alignment == Alignment.topRight) {
-      opacity = (swipeProgress.abs()).clamp(0.0, 1.0);
-    } else {
-      opacity = (verticalProgress.abs()).clamp(0.0, 1.0);
-    }
-
+  Widget _buildSwipeLabel(
+      String text, Color color, Alignment alignment, double opacity) {
     return Positioned.fill(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(8),
         child: Align(
           alignment: alignment,
           child: Opacity(
-            opacity: opacity,
+            opacity: opacity.clamp(0.0, 1.0),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 8 : 12, vertical: compact ? 4 : 8),
               decoration: BoxDecoration(
-                border: Border.all(color: color, width: 3),
-                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: color, width: 2),
+                borderRadius: BorderRadius.circular(8),
                 color: color.withOpacity(0.15),
               ),
               child: Text(
                 text,
                 style: GoogleFonts.dmSans(
                   color: color,
-                  fontSize: 16,
+                  fontSize: compact ? 10 : 14,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
+                  letterSpacing: 1,
                 ),
               ),
             ),

@@ -7,24 +7,20 @@ import '../providers/cart_provider.dart';
 import '../core/theme/app_theme.dart';
 import 'product_card.dart';
 
-/// Swipe direction enum for clarity.
+/// Swipe direction enum.
 enum SwipeDirection { left, right, up, down, none }
 
-/// The core swipe-card stack widget.
-/// Renders up to 4 stacked product cards with Tinder-style swipe gestures.
+// ─────────────────────────────────────────────────────────────────────────────
+/// 2×2 grid of 4 independently swipeable product cards.
+///
+/// Gesture mapping:
+///   LEFT  → Add to Wishlist ❤️
+///   RIGHT → Add to Wishlist ❤️
+///   UP    → Add to Cart 🛒
+///   DOWN  → Refresh: load next 4 products 🔄
+// ─────────────────────────────────────────────────────────────────────────────
 class SwipeCardStack extends StatefulWidget {
-  final VoidCallback? onSwipeRight;
-  final VoidCallback? onSwipeLeft;
-  final VoidCallback? onSwipeDown;
-  final VoidCallback? onSwipeUp;
-
-  const SwipeCardStack({
-    super.key,
-    this.onSwipeRight,
-    this.onSwipeLeft,
-    this.onSwipeDown,
-    this.onSwipeUp,
-  });
+  const SwipeCardStack({super.key});
 
   @override
   State<SwipeCardStack> createState() => _SwipeCardStackState();
@@ -32,313 +28,278 @@ class SwipeCardStack extends StatefulWidget {
 
 class _SwipeCardStackState extends State<SwipeCardStack>
     with TickerProviderStateMixin {
-  // Drag tracking
-  Offset _dragOffset = Offset.zero;
-  bool _isDragging = false;
+  // Per-card drag offsets and state
+  final List<Offset> _offsets = List.filled(4, Offset.zero);
+  final List<bool> _dismissed = List.filled(4, false);
 
-  // Fly-out animation
-  late AnimationController _flyOutController;
-  late Animation<Offset> _flyOutAnimation;
-  SwipeDirection _activeSwipeDir = SwipeDirection.none;
+  // Per-card fly-out animation controllers (created in initState)
+  late final List<AnimationController> _flyControllers;
+  final List<Animation<Offset>?> _flyAnims = List.filled(4, null);
 
-  // Overlay feedback (scale pulse)
-  late AnimationController _feedbackController;
-
-  static const double _swipeThreshold = 80.0;
-  static const double _verticalSwipeThreshold = 80.0;
+  static const double _swipeThreshold = 65.0;
 
   @override
   void initState() {
     super.initState();
-
-    _flyOutController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 350),
-    );
-
-    _feedbackController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
+    _flyControllers = List.generate(
+      4,
+      (_) => AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 320),
+      ),
     );
   }
 
   @override
   void dispose() {
-    _flyOutController.dispose();
-    _feedbackController.dispose();
+    for (final c in _flyControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  // ── Gesture handlers ──────────────────────────────────────
+  // ── Gesture handlers ─────────────────────────────────────────────────────
 
-  void _onPanStart(DragStartDetails details) {
-    if (_flyOutController.isAnimating) return;
-    setState(() {
-      _isDragging = true;
-      _dragOffset = Offset.zero;
-    });
+  void _onPanStart(int idx, DragStartDetails _) {
+    if (_flyControllers[idx].isAnimating || _dismissed[idx]) return;
+    setState(() => _offsets[idx] = Offset.zero);
   }
 
-  void _onPanUpdate(DragUpdateDetails details) {
-    if (!_isDragging || _flyOutController.isAnimating) return;
-    setState(() {
-      _dragOffset += details.delta;
-    });
+  void _onPanUpdate(int idx, DragUpdateDetails details) {
+    if (_flyControllers[idx].isAnimating || _dismissed[idx]) return;
+    setState(() => _offsets[idx] += details.delta);
   }
 
-  void _onPanEnd(DragEndDetails details) {
-    if (!_isDragging) return;
-    _isDragging = false;
+  void _onPanEnd(int idx, DragEndDetails _) {
+    if (_dismissed[idx]) return;
 
-    final dx = _dragOffset.dx;
-    final dy = _dragOffset.dy;
+    final dx = _offsets[idx].dx;
+    final dy = _offsets[idx].dy;
 
-    // Determine dominant direction
     if (dx.abs() > dy.abs()) {
-      // Horizontal swipe
+      // Horizontal dominant
       if (dx > _swipeThreshold) {
-        _flyOut(SwipeDirection.right);
+        _flyOut(idx, SwipeDirection.right);
       } else if (dx < -_swipeThreshold) {
-        _flyOut(SwipeDirection.left);
+        _flyOut(idx, SwipeDirection.left);
       } else {
-        _snapBack();
+        _snapBack(idx);
       }
     } else {
-      // Vertical swipe
-      if (dy > _verticalSwipeThreshold) {
-        _flyOut(SwipeDirection.down);
-      } else if (dy < -_verticalSwipeThreshold) {
-        _flyOut(SwipeDirection.up);
+      // Vertical dominant
+      if (dy < -_swipeThreshold) {
+        _flyOut(idx, SwipeDirection.up);
+      } else if (dy > _swipeThreshold) {
+        _flyOut(idx, SwipeDirection.down);
       } else {
-        _snapBack();
+        _snapBack(idx);
       }
     }
   }
 
-  /// Animate the card flying off screen in the given direction.
-  void _flyOut(SwipeDirection direction) {
-    final screenSize = MediaQuery.of(context).size;
+  // ── Animation helpers ─────────────────────────────────────────────────────
+
+  void _flyOut(int idx, SwipeDirection dir) {
+    final size = MediaQuery.of(context).size;
     Offset target;
 
-    switch (direction) {
+    switch (dir) {
       case SwipeDirection.right:
-        target = Offset(screenSize.width * 1.5, _dragOffset.dy * 0.5);
+        target = Offset(size.width * 1.8, _offsets[idx].dy * 0.3);
         break;
       case SwipeDirection.left:
-        target = Offset(-screenSize.width * 1.5, _dragOffset.dy * 0.5);
-        break;
-      case SwipeDirection.down:
-        target = Offset(_dragOffset.dx * 0.5, screenSize.height * 1.5);
+        target = Offset(-size.width * 1.8, _offsets[idx].dy * 0.3);
         break;
       case SwipeDirection.up:
-        target = Offset(_dragOffset.dx * 0.5, -screenSize.height * 1.5);
+        target = Offset(_offsets[idx].dx * 0.3, -size.height * 1.5);
+        break;
+      case SwipeDirection.down:
+        target = Offset(_offsets[idx].dx * 0.3, size.height * 1.5);
         break;
       case SwipeDirection.none:
-        _snapBack();
+        _snapBack(idx);
         return;
     }
 
-    _flyOutAnimation = Tween<Offset>(
-      begin: _dragOffset,
+    _flyAnims[idx] = Tween<Offset>(
+      begin: _offsets[idx],
       end: target,
-    ).animate(CurvedAnimation(parent: _flyOutController, curve: Curves.easeInCubic));
+    ).animate(CurvedAnimation(
+        parent: _flyControllers[idx], curve: Curves.easeInCubic));
 
-    setState(() => _activeSwipeDir = direction);
-
-    _flyOutController.forward(from: 0).then((_) {
-      _handleSwipeAction(direction);
-      _resetCard();
+    _flyControllers[idx].forward(from: 0).then((_) {
+      _handleAction(idx, dir);
     });
   }
 
-  /// Handle the business logic for each swipe direction.
-  void _handleSwipeAction(SwipeDirection direction) {
+  void _snapBack(int idx) {
+    final start = _offsets[idx];
+    final ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    final anim = Tween<Offset>(begin: start, end: Offset.zero)
+        .animate(CurvedAnimation(parent: ctrl, curve: Curves.elasticOut));
+    anim.addListener(() => setState(() => _offsets[idx] = anim.value));
+    ctrl.forward().then((_) {
+      ctrl.dispose();
+      if (mounted) setState(() => _offsets[idx] = Offset.zero);
+    });
+  }
+
+  // ── Business logic ────────────────────────────────────────────────────────
+
+  void _handleAction(int idx, SwipeDirection dir) {
+    if (!mounted) return;
+
     final productProv = context.read<ProductProvider>();
     final wishlist = context.read<WishlistProvider>();
     final cart = context.read<CartProvider>();
-    final topCard = productProv.topCard;
+    final batch = productProv.currentBatch;
 
-    if (topCard == null) return;
+    if (idx >= batch.length) return;
+    final product = batch[idx];
 
-    switch (direction) {
-      case SwipeDirection.right:
-        wishlist.addToWishlist(topCard);
-        productProv.removeTopCard();
-        widget.onSwipeRight?.call();
-        _showSnackbar('❤️ Added to Wishlist', AppTheme.wishlistColor);
-        break;
+    switch (dir) {
+      // ← LEFT or → RIGHT → Wishlist
       case SwipeDirection.left:
-        productProv.removeTopCard();
-        widget.onSwipeLeft?.call();
+      case SwipeDirection.right:
+        wishlist.addToWishlist(product);
+        productProv.removeCardAtIndex(idx);
+        _showSnackbar('❤️  Added to Wishlist', AppTheme.wishlistColor);
+        setState(() => _dismissed[idx] = true);
         break;
-      case SwipeDirection.down:
-        cart.addToCart(topCard);
-        productProv.removeTopCard();
-        widget.onSwipeDown?.call();
-        _showSnackbar('🛒 Added to Cart', AppTheme.cartColor);
-        break;
+
+      // ↑ UP → Cart
       case SwipeDirection.up:
-        productProv.loadNextBatch();
-        widget.onSwipeUp?.call();
-        _showSnackbar('🔄 Next Products', AppTheme.white);
+        cart.addToCart(product);
+        productProv.removeCardAtIndex(idx);
+        _showSnackbar('🛒  Added to Cart', AppTheme.cartColor);
+        setState(() => _dismissed[idx] = true);
         break;
+
+      // ↓ DOWN → Refresh all 4 cards
+      case SwipeDirection.down:
+        productProv.loadNextBatch();
+        _showSnackbar('🔄  New Products Loaded', AppTheme.white);
+        _resetAll();
+        return;
+
       case SwipeDirection.none:
         break;
     }
+
+    // Auto-refresh if all slots cleared
+    if (productProv.currentBatch.isEmpty) {
+      productProv.loadNextBatch();
+      _resetAll();
+    }
   }
 
-  void _showSnackbar(String message, Color color) {
+  void _resetAll() {
+    for (final c in _flyControllers) {
+      c.reset();
+    }
+    if (mounted) {
+      setState(() {
+        for (int i = 0; i < 4; i++) {
+          _offsets[i] = Offset.zero;
+          _dismissed[i] = false;
+          _flyAnims[i] = null;
+        }
+      });
+    }
+  }
+
+  void _showSnackbar(String msg, Color color) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(color: AppTheme.black, fontWeight: FontWeight.w700),
-        ),
+        content: Text(msg,
+            style: const TextStyle(
+                color: AppTheme.black, fontWeight: FontWeight.w700)),
         backgroundColor: color,
-        duration: const Duration(milliseconds: 1500),
+        duration: const Duration(milliseconds: 1400),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       ),
     );
   }
 
-  void _snapBack() {
-    // Animate back to center using a spring-like effect
-    final snapController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-    final snapAnim = Tween<Offset>(
-      begin: _dragOffset,
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: snapController, curve: Curves.elasticOut));
-
-    snapAnim.addListener(() {
-      setState(() => _dragOffset = snapAnim.value);
-    });
-    snapController.forward().then((_) {
-      snapController.dispose();
-      setState(() => _dragOffset = Offset.zero);
-    });
-  }
-
-  void _resetCard() {
-    setState(() {
-      _dragOffset = Offset.zero;
-      _activeSwipeDir = SwipeDirection.none;
-    });
-    _flyOutController.reset();
-  }
-
-  // ── Computed properties ────────────────────────────────────
-
-  Offset get _currentOffset {
-    if (_flyOutController.isAnimating) {
-      return _flyOutAnimation.value;
-    }
-    return _dragOffset;
-  }
-
-  double get _rotation {
-    // Tilt based on horizontal drag
-    return (_currentOffset.dx / 400).clamp(-0.3, 0.3);
-  }
-
-  double get _horizontalProgress {
-    return (_currentOffset.dx / 200).clamp(-1.0, 1.0);
-  }
-
-  double get _verticalProgress {
-    return (_currentOffset.dy / 200).clamp(-1.0, 1.0);
-  }
-
-  // ── Build ──────────────────────────────────────────────────
+  // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     return Consumer<ProductProvider>(
-      builder: (context, productProvider, _) {
-        final batch = productProvider.currentBatch;
+      builder: (context, provider, _) {
+        final batch = provider.currentBatch;
+        if (batch.isEmpty) return _buildEmptyState();
 
-        if (batch.isEmpty) {
-          return _buildEmptyState();
-        }
+        return LayoutBuilder(builder: (context, constraints) {
+          const gap = 10.0;
+          final cardW = (constraints.maxWidth - gap) / 2;
+          final cardH = (constraints.maxHeight - gap) / 2;
 
-        return SizedBox(
-          width: double.infinity,
-          height: double.infinity,
-          child: Stack(
-            alignment: Alignment.center,
+          return Stack(
+            clipBehavior: Clip.none,
             children: [
-              // Background cards (3rd, 2nd from back) – static, scaled down
-              for (int i = batch.length - 1; i > 0; i--)
-                _buildBackgroundCard(batch[i], i),
-
-              // Top card – draggable
-              if (batch.isNotEmpty) _buildTopCard(batch.first),
+              for (int i = 0; i < 4; i++)
+                if (i < batch.length && !_dismissed[i])
+                  _buildCard(i, batch[i], cardW, cardH, gap),
             ],
-          ),
-        );
+          );
+        });
       },
     );
   }
 
-  /// Background stacked cards (scaled and offset for depth effect).
-  Widget _buildBackgroundCard(Product product, int stackIndex) {
-    final scale = 1.0 - (stackIndex * 0.05);
-    final verticalOffset = stackIndex * 14.0;
+  Widget _buildCard(
+      int idx, Product product, double cardW, double cardH, double gap) {
+    final col = idx % 2;
+    final row = idx ~/ 2;
+    final baseLeft = col * (cardW + gap);
+    final baseTop = row * (cardH + gap);
 
-    return Positioned(
-      left: 16,
-      right: 16,
-      top: verticalOffset,
-      bottom: -verticalOffset,
-      child: Transform.scale(
-        scale: scale,
-        child: Opacity(
-          opacity: 1.0 - (stackIndex * 0.15),
-          child: ProductCard(product: product),
-        ),
-      ),
-    );
-  }
+    return AnimatedBuilder(
+      animation: _flyControllers[idx],
+      builder: (context, _) {
+        // Resolve current offset
+        Offset currentOffset;
+        if (_flyControllers[idx].isAnimating && _flyAnims[idx] != null) {
+          currentOffset = _flyAnims[idx]!.value;
+        } else {
+          currentOffset = _offsets[idx];
+        }
 
-  /// Top interactive card with gesture detection.
-  Widget _buildTopCard(Product product) {
-    final offset = _currentOffset;
-    final rotation = _rotation;
+        final dx = currentOffset.dx;
+        final dy = currentOffset.dy;
+        final rotation = (dx / 500).clamp(-0.25, 0.25);
+        final horizProgress = (dx / 100).clamp(-1.0, 1.0);
+        final vertProgress = (dy / 100).clamp(-1.0, 1.0);
 
-    return Positioned(
-      left: 16,
-      right: 16,
-      top: 0,
-      bottom: 0,
-      child: GestureDetector(
-        onPanStart: _onPanStart,
-        onPanUpdate: _onPanUpdate,
-        onPanEnd: _onPanEnd,
-        child: AnimatedBuilder(
-          animation: _flyOutController,
-          builder: (context, child) {
-            return Transform.translate(
-              offset: _currentOffset,
-              child: Transform.rotate(
-                angle: _rotation,
-                child: child,
+        return Positioned(
+          left: baseLeft + dx,
+          top: baseTop + dy,
+          width: cardW,
+          height: cardH,
+          child: GestureDetector(
+            onPanStart: (d) => _onPanStart(idx, d),
+            onPanUpdate: (d) => _onPanUpdate(idx, d),
+            onPanEnd: (d) => _onPanEnd(idx, d),
+            child: Transform.rotate(
+              angle: rotation,
+              child: ProductCard(
+                product: product,
+                swipeProgress: horizProgress,
+                verticalProgress: vertProgress,
+                compact: true,
               ),
-            );
-          },
-          child: ProductCard(
-            product: product,
-            rotation: rotation,
-            swipeProgress: _horizontalProgress,
-            verticalProgress: _verticalProgress,
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -349,23 +310,21 @@ class _SwipeCardStackState extends State<SwipeCardStack>
         children: [
           const Text('✦', style: TextStyle(color: AppTheme.grey, fontSize: 48)),
           const SizedBox(height: 16),
-          const Text(
-            'You\'ve seen everything',
-            style: TextStyle(
-              color: AppTheme.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          const Text('All caught up!',
+              style: TextStyle(
+                  color: AppTheme.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          const Text(
-            'Swipe up to reload products',
-            style: TextStyle(color: AppTheme.grey, fontSize: 14),
-          ),
+          const Text('Swipe down to refresh',
+              style: TextStyle(color: AppTheme.grey, fontSize: 13)),
           const SizedBox(height: 24),
           ElevatedButton(
-            onPressed: () => context.read<ProductProvider>().loadNextBatch(),
-            child: const Text('Reload'),
+            onPressed: () {
+              context.read<ProductProvider>().loadNextBatch();
+              _resetAll();
+            },
+            child: const Text('Load More'),
           ),
         ],
       ),
