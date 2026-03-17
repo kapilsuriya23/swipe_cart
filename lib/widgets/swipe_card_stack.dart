@@ -18,6 +18,10 @@ enum SwipeDirection { left, right, up, down, none }
 ///   RIGHT → Add to Wishlist ❤️
 ///   UP    → Add to Cart 🛒
 ///   DOWN  → Refresh: load next 4 products 🔄
+///
+/// KEY FIX: Each card slot is pinned to a fixed Product by the snapshot of
+/// [_batchSnapshot] taken when the grid loads.  We never mutate the provider
+/// mid-swipe, so removing one card cannot shift another card's index.
 // ─────────────────────────────────────────────────────────────────────────────
 class SwipeCardStack extends StatefulWidget {
   const SwipeCardStack({super.key});
@@ -28,11 +32,15 @@ class SwipeCardStack extends StatefulWidget {
 
 class _SwipeCardStackState extends State<SwipeCardStack>
     with TickerProviderStateMixin {
-  // Per-card drag offsets and state
+  // ── Snapshot of the current 4 products ───────────────────────────────────
+  // We copy the batch once per "round" so that provider mutations never affect
+  // which product lives in which slot.
+  List<Product> _batchSnapshot = [];
+
+  // Per-slot state (always indexed 0-3, matching _batchSnapshot)
   final List<Offset> _offsets = List.filled(4, Offset.zero);
   final List<bool> _dismissed = List.filled(4, false);
 
-  // Per-card fly-out animation controllers (created in initState)
   late final List<AnimationController> _flyControllers;
   final List<Animation<Offset>?> _flyAnims = List.filled(4, null);
 
@@ -48,6 +56,16 @@ class _SwipeCardStackState extends State<SwipeCardStack>
         duration: const Duration(milliseconds: 320),
       ),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Snapshot the batch once on first load.
+    // We refresh manually via _resetAll(), never reactively.
+    if (_batchSnapshot.isEmpty) {
+      _batchSnapshot = List.from(context.read<ProductProvider>().currentBatch);
+    }
   }
 
   @override
@@ -77,7 +95,6 @@ class _SwipeCardStackState extends State<SwipeCardStack>
     final dy = _offsets[idx].dy;
 
     if (dx.abs() > dy.abs()) {
-      // Horizontal dominant
       if (dx > _swipeThreshold) {
         _flyOut(idx, SwipeDirection.right);
       } else if (dx < -_swipeThreshold) {
@@ -86,7 +103,6 @@ class _SwipeCardStackState extends State<SwipeCardStack>
         _snapBack(idx);
       }
     } else {
-      // Vertical dominant
       if (dy < -_swipeThreshold) {
         _flyOut(idx, SwipeDirection.up);
       } else if (dy > _swipeThreshold) {
@@ -140,7 +156,9 @@ class _SwipeCardStackState extends State<SwipeCardStack>
     );
     final anim = Tween<Offset>(begin: start, end: Offset.zero)
         .animate(CurvedAnimation(parent: ctrl, curve: Curves.elasticOut));
-    anim.addListener(() => setState(() => _offsets[idx] = anim.value));
+    anim.addListener(() {
+      if (mounted) setState(() => _offsets[idx] = anim.value);
+    });
     ctrl.forward().then((_) {
       ctrl.dispose();
       if (mounted) setState(() => _offsets[idx] = Offset.zero);
@@ -151,57 +169,55 @@ class _SwipeCardStackState extends State<SwipeCardStack>
 
   void _handleAction(int idx, SwipeDirection dir) {
     if (!mounted) return;
+    if (idx >= _batchSnapshot.length) return;
 
-    final productProv = context.read<ProductProvider>();
+    // Use the SNAPSHOT product — never read from the provider list by index.
+    final product = _batchSnapshot[idx];
     final wishlist = context.read<WishlistProvider>();
     final cart = context.read<CartProvider>();
-    final batch = productProv.currentBatch;
-
-    if (idx >= batch.length) return;
-    final product = batch[idx];
+    final productProv = context.read<ProductProvider>();
 
     switch (dir) {
-      // ← LEFT or → RIGHT → Wishlist
       case SwipeDirection.left:
       case SwipeDirection.right:
+        // Mark slot as dismissed FIRST, then do provider work.
+        setState(() => _dismissed[idx] = true);
         wishlist.addToWishlist(product);
-        productProv.removeCardAtIndex(idx);
-        _showSnackbar('❤️  Added to Wishlist', AppTheme.wishlistColor);
-        setState(() => _dismissed[idx] = true);
         break;
 
-      // ↑ UP → Cart
       case SwipeDirection.up:
-        cart.addToCart(product);
-        productProv.removeCardAtIndex(idx);
-        _showSnackbar('🛒  Added to Cart', AppTheme.cartColor);
         setState(() => _dismissed[idx] = true);
+        cart.addToCart(product);
         break;
 
-      // ↓ DOWN → Refresh all 4 cards
       case SwipeDirection.down:
+        // Refresh — load a fresh batch and reset grid immediately.
         productProv.loadNextBatch();
-        _showSnackbar('🔄  New Products Loaded', AppTheme.white);
-        _resetAll();
+        _resetAll(newBatch: productProv.currentBatch);
         return;
 
       case SwipeDirection.none:
-        break;
+        return;
     }
 
-    // Auto-refresh if all slots cleared
-    if (productProv.currentBatch.isEmpty) {
+    // If every slot in this round is dismissed, auto-load next batch.
+    final allDone = _dismissed.every((d) => d);
+    if (allDone) {
       productProv.loadNextBatch();
-      _resetAll();
+      _resetAll(newBatch: productProv.currentBatch);
     }
   }
 
-  void _resetAll() {
+  /// Reset all per-slot state and optionally refresh the product snapshot.
+  void _resetAll({List<Product>? newBatch}) {
     for (final c in _flyControllers) {
       c.reset();
     }
     if (mounted) {
       setState(() {
+        if (newBatch != null) {
+          _batchSnapshot = List.from(newBatch);
+        }
         for (int i = 0; i < 4; i++) {
           _offsets[i] = Offset.zero;
           _dismissed[i] = false;
@@ -211,48 +227,30 @@ class _SwipeCardStackState extends State<SwipeCardStack>
     }
   }
 
-  void _showSnackbar(String msg, Color color) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg,
-            style: const TextStyle(
-                color: AppTheme.black, fontWeight: FontWeight.w700)),
-        backgroundColor: color,
-        duration: const Duration(milliseconds: 1400),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      ),
-    );
-  }
-
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ProductProvider>(
-      builder: (context, provider, _) {
-        final batch = provider.currentBatch;
-        if (batch.isEmpty) return _buildEmptyState();
+    // We only read the provider to trigger a rebuild when loadNextBatch fires,
+    // but we render from _batchSnapshot — never from provider.currentBatch directly.
+    context.watch<ProductProvider>();
 
-        return LayoutBuilder(builder: (context, constraints) {
-          const gap = 10.0;
-          final cardW = (constraints.maxWidth - gap) / 2;
-          final cardH = (constraints.maxHeight - gap) / 2;
+    if (_batchSnapshot.isEmpty) return _buildEmptyState();
 
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              for (int i = 0; i < 4; i++)
-                if (i < batch.length && !_dismissed[i])
-                  _buildCard(i, batch[i], cardW, cardH, gap),
-            ],
-          );
-        });
-      },
-    );
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 10.0;
+      final cardW = (constraints.maxWidth - gap) / 2;
+      final cardH = (constraints.maxHeight - gap) / 2;
+
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (int i = 0; i < _batchSnapshot.length; i++)
+            if (!_dismissed[i])
+              _buildCard(i, _batchSnapshot[i], cardW, cardH, gap),
+        ],
+      );
+    });
   }
 
   Widget _buildCard(
@@ -265,7 +263,7 @@ class _SwipeCardStackState extends State<SwipeCardStack>
     return AnimatedBuilder(
       animation: _flyControllers[idx],
       builder: (context, _) {
-        // Resolve current offset
+        // Resolve current offset from fly-out anim or raw drag
         Offset currentOffset;
         if (_flyControllers[idx].isAnimating && _flyAnims[idx] != null) {
           currentOffset = _flyAnims[idx]!.value;
@@ -321,8 +319,9 @@ class _SwipeCardStackState extends State<SwipeCardStack>
           const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () {
-              context.read<ProductProvider>().loadNextBatch();
-              _resetAll();
+              final prov = context.read<ProductProvider>();
+              prov.loadNextBatch();
+              _resetAll(newBatch: prov.currentBatch);
             },
             child: const Text('Load More'),
           ),

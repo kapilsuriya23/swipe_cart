@@ -25,7 +25,8 @@ class CartScreen extends StatelessWidget {
                       ? _buildEmptyState()
                       : _buildCartList(cart),
                 ),
-                if (cart.cartItems.isNotEmpty) _buildCheckoutSection(context, cart),
+                if (cart.cartItems.isNotEmpty)
+                  _buildCheckoutSection(context, cart),
               ],
             );
           },
@@ -60,12 +61,20 @@ class CartScreen extends StatelessWidget {
           if (count > 0)
             GestureDetector(
               onTap: () => _confirmClear(context),
-              child: Text(
-                'Clear',
-                style: GoogleFonts.dmSans(
-                  color: AppTheme.grey,
-                  fontSize: 13,
-                  decoration: TextDecoration.underline,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(25),
+                ),
+                child: Text(
+                  'Clear all',
+                  style: GoogleFonts.dmSans(
+                    color: Colors.redAccent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -97,7 +106,9 @@ class CartScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Subtotal', style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
+              Text('Subtotal',
+                  style:
+                      GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
               Text(
                 '\$${cart.totalPrice.toStringAsFixed(2)}',
                 style: GoogleFonts.dmSans(color: AppTheme.white, fontSize: 14),
@@ -109,11 +120,15 @@ class CartScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Shipping', style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
+              Text('Shipping',
+                  style:
+                      GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
               Text(
                 cart.totalPrice > 100 ? 'FREE' : '\$9.99',
                 style: GoogleFonts.dmSans(
-                  color: cart.totalPrice > 100 ? AppTheme.cartColor : AppTheme.white,
+                  color: cart.totalPrice > 100
+                      ? AppTheme.cartColor
+                      : AppTheme.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -156,7 +171,8 @@ class CartScreen extends StatelessWidget {
                 backgroundColor: AppTheme.white,
                 foregroundColor: AppTheme.black,
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
               child: Text(
                 'Checkout',
@@ -190,7 +206,7 @@ class CartScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Swipe down to add products',
+            'Swipe-Up to add products',
             style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14),
           ),
         ],
@@ -205,20 +221,23 @@ class CartScreen extends StatelessWidget {
         backgroundColor: AppTheme.darkGrey,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Clear Cart?',
-            style: GoogleFonts.dmSans(color: AppTheme.white, fontWeight: FontWeight.w700)),
+            style: GoogleFonts.dmSans(
+                color: AppTheme.white, fontWeight: FontWeight.w700)),
         content: Text('Remove all items from cart?',
             style: GoogleFonts.dmSans(color: AppTheme.grey)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
+            child:
+                Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
           ),
           TextButton(
             onPressed: () {
               context.read<CartProvider>().clearCart();
               Navigator.pop(ctx);
             },
-            child: Text('Clear', style: GoogleFonts.dmSans(color: AppTheme.wishlistColor)),
+            child: Text('Clear',
+                style: GoogleFonts.dmSans(color: AppTheme.wishlistColor)),
           ),
         ],
       ),

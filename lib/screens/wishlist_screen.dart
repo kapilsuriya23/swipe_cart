@@ -52,12 +52,20 @@ class WishlistScreen extends StatelessWidget {
           if (count > 0)
             GestureDetector(
               onTap: () => _confirmClear(context),
-              child: Text(
-                'Clear all',
-                style: GoogleFonts.dmSans(
-                  color: AppTheme.grey,
-                  fontSize: 13,
-                  decoration: TextDecoration.underline,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(25),
+                ),
+                child: Text(
+                  'Clear all',
+                  style: GoogleFonts.dmSans(
+                    color: Colors.redAccent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -106,7 +114,7 @@ class WishlistScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Swipe right on products you love',
+            'Swipe right or Left on products you love',
             style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14),
           ),
         ],
@@ -121,20 +129,23 @@ class WishlistScreen extends StatelessWidget {
         backgroundColor: AppTheme.darkGrey,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Clear Wishlist?',
-            style: GoogleFonts.dmSans(color: AppTheme.white, fontWeight: FontWeight.w700)),
+            style: GoogleFonts.dmSans(
+                color: AppTheme.white, fontWeight: FontWeight.w700)),
         content: Text('Remove all items from your wishlist?',
             style: GoogleFonts.dmSans(color: AppTheme.grey)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
+            child:
+                Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
           ),
           TextButton(
             onPressed: () {
               context.read<WishlistProvider>().clearWishlist();
               Navigator.pop(ctx);
             },
-            child: Text('Clear', style: GoogleFonts.dmSans(color: AppTheme.wishlistColor)),
+            child: Text('Clear',
+                style: GoogleFonts.dmSans(color: AppTheme.wishlistColor)),
           ),
         ],
       ),

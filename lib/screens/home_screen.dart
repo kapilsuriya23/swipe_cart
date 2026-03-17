@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+//import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../providers/cart_provider.dart';
-import '../providers/wishlist_provider.dart';
+//import '../providers/cart_provider.dart';
+//import '../providers/wishlist_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/swipe_card_stack.dart';
 
@@ -29,8 +29,8 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final cartCount = context.watch<CartProvider>().itemCount;
-    final wishCount = context.watch<WishlistProvider>().count;
+    //final cartCount = context.watch<CartProvider>().itemCount;
+    //final wishCount = context.watch<WishlistProvider>().count;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -57,10 +57,10 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const Spacer(),
-          _StatBadge(icon: '❤️', count: wishCount),
-          const SizedBox(width: 12),
-          _StatBadge(icon: '🛒', count: cartCount),
+          // const Spacer(),
+          // _StatBadge(icon: '❤️', count: wishCount),
+          // const SizedBox(width: 12),
+          // _StatBadge(icon: '🛒', count: cartCount),
         ],
       ),
     );
@@ -97,6 +97,7 @@ class _SwipeArea extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _StatBadge extends StatelessWidget {
   final String icon;
   final int count;
