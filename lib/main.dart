@@ -14,6 +14,8 @@ import 'screens/profile_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'widgets/bottom_navbar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'screens/onboarding_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,8 +78,40 @@ class SwipeRightApp extends StatelessWidget {
         title: 'Swipe Right',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.theme,
-        home: const AuthGate(),
+        home: const AppEntry(),
       ),
+    );
+  }
+}
+
+class AppEntry extends StatelessWidget {
+  const AppEntry({super.key});
+
+  Future<bool> _checkOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('seenOnboarding') ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _checkOnboarding(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            backgroundColor: Colors.black,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final seenOnboarding = snapshot.data!;
+
+        if (!seenOnboarding) {
+          return const OnboardingScreen();
+        }
+
+        return const AuthGate();
+      },
     );
   }
 }
