@@ -75,7 +75,7 @@ class SwipeRightApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: wishlistProvider),
       ],
       child: MaterialApp(
-        title: 'Swipe Right',
+        title: 'Swipe Right App',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.theme,
         home: const AppEntry(),
