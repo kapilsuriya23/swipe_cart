@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/product_provider.dart';
@@ -14,7 +13,6 @@ import 'screens/profile_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'widgets/bottom_navbar.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/onboarding_screen.dart';
 
 void main() async {
@@ -75,7 +73,7 @@ class SwipeRightApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: wishlistProvider),
       ],
       child: MaterialApp(
-        title: 'Swipe Right App',
+        title: 'Swipe Right',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.theme,
         home: const AppEntry(),
@@ -87,32 +85,17 @@ class SwipeRightApp extends StatelessWidget {
 class AppEntry extends StatelessWidget {
   const AppEntry({super.key});
 
-  Future<bool> _checkOnboarding() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('seenOnboarding') ?? false;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: _checkOnboarding(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const Scaffold(
-            backgroundColor: Colors.black,
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
 
-        final seenOnboarding = snapshot.data!;
+    // 🔥 NOT LOGGED IN → SHOW ONBOARDING
+    if (!isLoggedIn) {
+      return const OnboardingScreen();
+    }
 
-        if (!seenOnboarding) {
-          return const OnboardingScreen();
-        }
-
-        return const AuthGate();
-      },
-    );
+    // ✅ LOGGED IN → NORMAL FLOW
+    return const AuthGate();
   }
 }
 

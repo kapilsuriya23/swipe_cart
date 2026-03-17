@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-//import '../providers/cart_provider.dart';
-//import '../providers/wishlist_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/swipe_card_stack.dart';
 
-/// Home screen – 2×2 swipeable product card grid.
+/// Home screen – 4 swipeable product card grid.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -18,7 +15,6 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           children: [
             _buildHeader(context),
-            _buildSwipeHints(),
             const SizedBox(height: 8),
             const Expanded(child: _SwipeArea()),
             const SizedBox(height: 12),
@@ -61,22 +57,6 @@ class HomeScreen extends StatelessWidget {
           // _StatBadge(icon: '❤️', count: wishCount),
           // const SizedBox(width: 12),
           // _StatBadge(icon: '🛒', count: cartCount),
-        ],
-      ),
-    );
-  }
-
-  /// Gesture hint bar showing updated swipe mappings.
-  Widget _buildSwipeHints() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _Hint(icon: '←', label: 'Wishlist', color: AppTheme.wishlistColor),
-          _Hint(icon: '↑', label: 'Cart', color: AppTheme.cartColor),
-          _Hint(icon: '↓', label: 'Refresh', color: AppTheme.grey),
-          _Hint(icon: '→', label: 'Wishlist', color: AppTheme.wishlistColor),
         ],
       ),
     );
@@ -130,6 +110,7 @@ class _StatBadge extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _Hint extends StatelessWidget {
   final String icon;
   final String label;
