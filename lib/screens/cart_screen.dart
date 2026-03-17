@@ -206,7 +206,7 @@ class CartScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Swipe-Up to add products',
+            'Swipe up to add products',
             style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14),
           ),
         ],
@@ -232,8 +232,8 @@ class CartScreen extends StatelessWidget {
                 Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
           ),
           TextButton(
-            onPressed: () {
-              context.read<CartProvider>().clearCart();
+            onPressed: () async {
+              await context.read<CartProvider>().clearCart();
               Navigator.pop(ctx);
             },
             child: Text('Clear',
@@ -273,7 +273,7 @@ class CartScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   cart.clearCart();
                   Navigator.pop(ctx);
                 },

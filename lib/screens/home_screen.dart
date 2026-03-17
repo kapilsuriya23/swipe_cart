@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-//import 'package:provider/provider.dart';
+import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 //import '../providers/cart_provider.dart';
 //import '../providers/wishlist_provider.dart';
@@ -40,7 +40,7 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'SWIPE RIGHT',
+                'SWIPECART',
                 style: GoogleFonts.dmMono(
                   color: AppTheme.white,
                   fontSize: 22,

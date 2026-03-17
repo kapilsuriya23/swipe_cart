@@ -35,7 +35,8 @@ class WishlistItemCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       color: AppTheme.lightGrey,
-                      child: const Icon(Icons.image_not_supported, color: AppTheme.grey),
+                      child: const Icon(Icons.image_not_supported,
+                          color: AppTheme.grey),
                     ),
                   ),
                   // Remove from wishlist
@@ -43,14 +44,17 @@ class WishlistItemCard extends StatelessWidget {
                     top: 8,
                     right: 8,
                     child: GestureDetector(
-                      onTap: () => context.read<WishlistProvider>().removeFromWishlist(product),
+                      onTap: () async => context
+                          .read<WishlistProvider>()
+                          .removeFromWishlist(product),
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
                           color: Colors.black.withOpacity(0.7),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.favorite, color: AppTheme.wishlistColor, size: 16),
+                        child: const Icon(Icons.favorite,
+                            color: AppTheme.wishlistColor, size: 16),
                       ),
                     ),
                   ),
@@ -86,19 +90,25 @@ class WishlistItemCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   // Move to cart button
                   GestureDetector(
-                    onTap: () {
-                      context.read<CartProvider>().addToCart(product);
-                      context.read<WishlistProvider>().removeFromWishlist(product);
+                    onTap: () async {
+                      await context.read<CartProvider>().addToCart(product);
+                      await context
+                          .read<WishlistProvider>()
+                          .removeFromWishlist(product);
+                      if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: const Text(
                             '🛒 Moved to Cart',
-                            style: TextStyle(color: AppTheme.black, fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                                color: AppTheme.black,
+                                fontWeight: FontWeight.w700),
                           ),
                           backgroundColor: AppTheme.cartColor,
                           duration: const Duration(milliseconds: 1200),
                           behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                           margin: const EdgeInsets.all(16),
                         ),
                       );

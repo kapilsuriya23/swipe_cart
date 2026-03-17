@@ -27,33 +27,55 @@ void main() async {
     statusBarIconBrightness: Brightness.light,
   ));
 
-  // Create AuthProvider and restore any saved session BEFORE runApp,
-  // so the initial screen is correct with no flicker.
+  // Initialise providers before runApp so we can await async operations
   final authProvider = AuthProvider();
+  final cartProvider = CartProvider();
+  final wishlistProvider = WishlistProvider();
+
+  // Restore previous session
   await authProvider.tryAutoLogin();
 
-  runApp(SwipeRightApp(authProvider: authProvider));
+  // If a session was restored, load that user's cart & wishlist immediately
+  if (authProvider.isLoggedIn) {
+    final userId = authProvider.currentUser!.id;
+    await Future.wait([
+      cartProvider.loadForUser(userId),
+      wishlistProvider.loadForUser(userId),
+    ]);
+  }
+
+  runApp(SwipeRightApp(
+    authProvider: authProvider,
+    cartProvider: cartProvider,
+    wishlistProvider: wishlistProvider,
+  ));
 }
 
 class SwipeRightApp extends StatelessWidget {
   final AuthProvider authProvider;
-  const SwipeRightApp({super.key, required this.authProvider});
+  final CartProvider cartProvider;
+  final WishlistProvider wishlistProvider;
+
+  const SwipeRightApp({
+    super.key,
+    required this.authProvider,
+    required this.cartProvider,
+    required this.wishlistProvider,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Reuse the already-initialised AuthProvider
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
-        ChangeNotifierProvider(create: (_) => CartProvider()),
-        ChangeNotifierProvider(create: (_) => WishlistProvider()),
+        ChangeNotifierProvider.value(value: cartProvider),
+        ChangeNotifierProvider.value(value: wishlistProvider),
       ],
       child: MaterialApp(
         title: 'Swipe Right',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.theme,
-        // No named routes — all auth navigation is handled inside AuthGate
         home: const AuthGate(),
       ),
     );
@@ -61,15 +83,8 @@ class SwipeRightApp extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-/// Single routing widget that owns ALL screen transitions.
-///
-/// It watches [AuthProvider] and [_AuthScreen] enum to decide what to show.
-/// Nothing uses Navigator.push for auth — swapping happens here.
-///
-/// States:
-///   isLoggedIn = true               → RootNavigator  (main app)
-///   isLoggedIn = false, show login  → LoginScreen
-///   isLoggedIn = false, show reg    → RegisterScreen
+/// AuthGate — watches login state and swaps between auth screens and app.
+/// Also handles loading/clearing cart & wishlist data on login/logout.
 // ─────────────────────────────────────────────────────────────────────────────
 enum _AuthScreen { login, register }
 
@@ -84,30 +99,56 @@ class _AuthGateState extends State<AuthGate> {
   _AuthScreen _authScreen = _AuthScreen.login;
   bool _showRegisterSuccess = false;
 
-  void _goToRegister() {
-    setState(() {
-      _authScreen = _AuthScreen.register;
-      _showRegisterSuccess = false;
-    });
+  // Track previous login state to detect transitions
+  bool _wasLoggedIn = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final auth = context.read<AuthProvider>();
+    final isLoggedIn = auth.isLoggedIn;
+
+    // Detected a login transition → load user data
+    if (isLoggedIn && !_wasLoggedIn) {
+      _onUserLoggedIn(auth.currentUser!.id);
+    }
+
+    // Detected a logout transition → clear session data
+    if (!isLoggedIn && _wasLoggedIn) {
+      _onUserLoggedOut();
+    }
+
+    _wasLoggedIn = isLoggedIn;
   }
 
-  void _goToLogin({bool registrationSuccess = false}) {
-    setState(() {
-      _authScreen = _AuthScreen.login;
-      _showRegisterSuccess = registrationSuccess;
-    });
+  Future<void> _onUserLoggedIn(String userId) async {
+    await Future.wait([
+      context.read<CartProvider>().loadForUser(userId),
+      context.read<WishlistProvider>().loadForUser(userId),
+    ]);
   }
+
+  void _onUserLoggedOut() {
+    context.read<CartProvider>().clearForSession();
+    context.read<WishlistProvider>().clearForSession();
+  }
+
+  void _goToRegister() => setState(() {
+        _authScreen = _AuthScreen.register;
+        _showRegisterSuccess = false;
+      });
+
+  void _goToLogin({bool registrationSuccess = false}) => setState(() {
+        _authScreen = _AuthScreen.login;
+        _showRegisterSuccess = registrationSuccess;
+      });
 
   @override
   Widget build(BuildContext context) {
     final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
 
-    // Logged in → show main app immediately
-    if (isLoggedIn) {
-      return const RootNavigator();
-    }
+    if (isLoggedIn) return const RootNavigator();
 
-    // Not logged in → show login or register
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),
       child: _authScreen == _AuthScreen.login

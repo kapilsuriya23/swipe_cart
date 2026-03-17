@@ -127,6 +127,10 @@ class ProfileScreen extends StatelessWidget {
             icon: Icons.payment_outlined,
             label: 'Payment Methods',
             onTap: () => _showComingSoon(context)),
+        _MenuItem(
+            icon: Icons.checkroom,
+            label: 'Virtual Trial',
+            onTap: () => _showComingSoon(context)),
         const SizedBox(height: 24),
         _sectionLabel('PREFERENCES'),
         const SizedBox(height: 12),
@@ -400,6 +404,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
 
 // ── Sub-widgets ──────────────────────────────────────────────────────────────
 
+// ignore: unused_element
 class _StatCard extends StatelessWidget {
   final String label;
   final String value;

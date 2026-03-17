@@ -13,7 +13,6 @@ class CartItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.read<CartProvider>();
     final product = cartItem.product;
 
     return Container(
@@ -37,7 +36,8 @@ class CartItemCard extends StatelessWidget {
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
                   color: AppTheme.lightGrey,
-                  child: const Icon(Icons.image_not_supported, color: AppTheme.grey),
+                  child: const Icon(Icons.image_not_supported,
+                      color: AppTheme.grey),
                 ),
               ),
             ),
@@ -76,7 +76,6 @@ class CartItemCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    // Quantity selector
                     _QuantitySelector(cartItem: cartItem),
                   ],
                 ),
@@ -87,7 +86,8 @@ class CartItemCard extends StatelessWidget {
           // Remove button
           const SizedBox(width: 8),
           GestureDetector(
-            onTap: () => cart.removeFromCart(product),
+            onTap: () async =>
+                context.read<CartProvider>().removeFromCart(product),
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
@@ -109,7 +109,6 @@ class _QuantitySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.read<CartProvider>();
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: AppTheme.cardBorder),
@@ -120,7 +119,9 @@ class _QuantitySelector extends StatelessWidget {
         children: [
           _QtyButton(
             icon: Icons.remove,
-            onTap: () => cart.decrementQuantity(cartItem.product),
+            onTap: () async => context
+                .read<CartProvider>()
+                .decrementQuantity(cartItem.product),
           ),
           Container(
             width: 36,
@@ -136,7 +137,9 @@ class _QuantitySelector extends StatelessWidget {
           ),
           _QtyButton(
             icon: Icons.add,
-            onTap: () => cart.incrementQuantity(cartItem.product),
+            onTap: () async => context
+                .read<CartProvider>()
+                .incrementQuantity(cartItem.product),
           ),
         ],
       ),

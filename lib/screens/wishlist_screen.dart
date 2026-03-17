@@ -114,7 +114,7 @@ class WishlistScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Swipe right or Left on products you love',
+            'Swipe right or up on products you love',
             style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14),
           ),
         ],
@@ -140,8 +140,8 @@ class WishlistScreen extends StatelessWidget {
                 Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
           ),
           TextButton(
-            onPressed: () {
-              context.read<WishlistProvider>().clearWishlist();
+            onPressed: () async {
+              await context.read<WishlistProvider>().clearWishlist();
               Navigator.pop(ctx);
             },
             child: Text('Clear',

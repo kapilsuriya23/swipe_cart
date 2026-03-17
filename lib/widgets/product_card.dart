@@ -46,18 +46,18 @@ class ProductCard extends StatelessWidget {
             _buildGradientOverlay(),
             compact ? _buildCompactInfo() : _buildFullInfo(),
             // Swipe overlays
-            if (swipeProgress > 0.12)
-              _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
-                  Alignment.topLeft, swipeProgress.abs()),
-            if (swipeProgress < -0.12)
-              _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
-                  Alignment.topRight, swipeProgress.abs()),
-            if (verticalProgress < -0.12)
-              _buildSwipeLabel('CART 🛒', AppTheme.cartColor,
-                  Alignment.topCenter, verticalProgress.abs()),
-            if (verticalProgress > 0.12)
-              _buildSwipeLabel('REFRESH 🔄', AppTheme.white,
-                  Alignment.bottomCenter, verticalProgress.abs()),
+            // if (swipeProgress > 0.12)
+            //   _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
+            //       Alignment.topLeft, swipeProgress.abs()),
+            // if (swipeProgress < -0.12)
+            //   _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
+            //       Alignment.topRight, swipeProgress.abs()),
+            // if (verticalProgress < -0.12)
+            //   _buildSwipeLabel('CART 🛒', AppTheme.cartColor,
+            //       Alignment.topCenter, verticalProgress.abs()),
+            // if (verticalProgress > 0.12)
+            //   _buildSwipeLabel('REFRESH 🔄', AppTheme.white,
+            //       Alignment.bottomCenter, verticalProgress.abs()),
           ],
         ),
       ),
@@ -205,36 +205,36 @@ class ProductCard extends StatelessWidget {
     );
   }
 
-  Widget _buildSwipeLabel(
-      String text, Color color, Alignment alignment, double opacity) {
-    return Positioned.fill(
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Align(
-          alignment: alignment,
-          child: Opacity(
-            opacity: opacity.clamp(0.0, 1.0),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 8 : 12, vertical: compact ? 4 : 8),
-              decoration: BoxDecoration(
-                border: Border.all(color: color, width: 2),
-                borderRadius: BorderRadius.circular(8),
-                color: color.withOpacity(0.15),
-              ),
-              child: Text(
-                text,
-                style: GoogleFonts.dmSans(
-                  color: color,
-                  fontSize: compact ? 10 : 14,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+//   Widget _buildSwipeLabel(
+//       String text, Color color, Alignment alignment, double opacity) {
+//     return Positioned.fill(
+//       child: Padding(
+//         padding: const EdgeInsets.all(8),
+//         child: Align(
+//           alignment: alignment,
+//           child: Opacity(
+//             opacity: opacity.clamp(0.0, 1.0),
+//             child: Container(
+//               padding: EdgeInsets.symmetric(
+//                   horizontal: compact ? 8 : 12, vertical: compact ? 4 : 8),
+//               decoration: BoxDecoration(
+//                 border: Border.all(color: color, width: 2),
+//                 borderRadius: BorderRadius.circular(8),
+//                 color: color.withOpacity(0.15),
+//               ),
+//               child: Text(
+//                 text,
+//                 style: GoogleFonts.dmSans(
+//                   color: color,
+//                   fontSize: compact ? 10 : 14,
+//                   fontWeight: FontWeight.w800,
+//                   letterSpacing: 1,
+//                 ),
+//               ),
+//             ),
+//           ),
+//         ),
+//       ),
+//     );
+//   }
 }

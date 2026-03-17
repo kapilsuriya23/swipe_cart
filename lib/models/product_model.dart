@@ -24,6 +24,28 @@ class Product {
 
   @override
   int get hashCode => id.hashCode;
+
+  // ── JSON serialization ────────────────────────────────────────────────────
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'price': price,
+        'imageUrl': imageUrl,
+        'description': description,
+        'category': category,
+        'brand': brand,
+      };
+
+  factory Product.fromJson(Map<String, dynamic> json) => Product(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        price: (json['price'] as num).toDouble(),
+        imageUrl: json['imageUrl'] as String,
+        description: json['description'] as String,
+        category: json['category'] as String,
+        brand: json['brand'] as String,
+      );
 }
 
 /// Cart item wraps a Product with a quantity.
@@ -32,4 +54,16 @@ class CartItem {
   int quantity;
 
   CartItem({required this.product, this.quantity = 1});
+
+  // ── JSON serialization ────────────────────────────────────────────────────
+
+  Map<String, dynamic> toJson() => {
+        'product': product.toJson(),
+        'quantity': quantity,
+      };
+
+  factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
+        product: Product.fromJson(json['product'] as Map<String, dynamic>),
+        quantity: json['quantity'] as int,
+      );
 }
