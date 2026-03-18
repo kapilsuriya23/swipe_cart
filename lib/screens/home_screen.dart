@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../riverpod/cart_notifier.dart';
-import '../riverpod/wishlist_notifier.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/swipe_card_stack.dart';
 
@@ -28,8 +26,6 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildHeader(WidgetRef ref) {
     // Use derived providers — only rebuilds the badge, not the whole header
-    final cartCount = ref.watch(cartItemCountProvider);
-    final wishlistCount = ref.watch(wishlistCountProvider);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -67,6 +63,7 @@ class _SwipeArea extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _StatBadge extends StatelessWidget {
   final String icon;
   final int count;
@@ -96,6 +93,7 @@ class _StatBadge extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _Hint extends StatelessWidget {
   final String icon;
   final String label;
