@@ -31,6 +31,7 @@ class ProductCard extends StatelessWidget {
         border: Border.all(color: AppTheme.cardBorder, width: 1),
         boxShadow: [
           BoxShadow(
+            // ignore: deprecated_member_use
             color: Colors.black.withOpacity(0.5),
             blurRadius: compact ? 10 : 20,
             offset: const Offset(0, 6),
@@ -98,7 +99,9 @@ class ProductCard extends StatelessWidget {
             begin: Alignment.bottomCenter,
             end: Alignment.topCenter,
             colors: [
+              // ignore: deprecated_member_use
               Colors.black.withOpacity(0.95),
+              // ignore: deprecated_member_use
               Colors.black.withOpacity(0.55),
               Colors.transparent,
             ],
@@ -162,8 +165,10 @@ class ProductCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
+                // ignore: deprecated_member_use
                 color: AppTheme.white.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(20),
+                // ignore: deprecated_member_use
                 border: Border.all(color: AppTheme.white.withOpacity(0.3)),
               ),
               child: Text(

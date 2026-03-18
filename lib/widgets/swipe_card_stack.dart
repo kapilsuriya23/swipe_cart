@@ -18,12 +18,30 @@ class SwipeCardStack extends ConsumerStatefulWidget {
 
 class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     with TickerProviderStateMixin {
-  List<Product> _batchSnapshot = [];
-  final List<Offset> _offsets = List.filled(4, Offset.zero);
-  final List<bool> _dismissed = List.filled(4, false);
+  // ── Card slots ───────────────────────────────────────────────────────────
+  // Each slot holds one product (or null = empty, waiting for replacement).
+  // Max 4 slots matching the 2×2 grid.
+  static const _slotCount = 4;
+
+  final List<Product?> _slots = List.filled(_slotCount, null);
+  final List<Offset> _offsets = List.filled(_slotCount, Offset.zero);
+  final List<bool> _dismissed = List.filled(_slotCount, false);
 
   late final List<AnimationController> _flyControllers;
-  final List<Animation<Offset>?> _flyAnims = List.filled(4, null);
+  final List<Animation<Offset>?> _flyAnims = List.filled(_slotCount, null);
+
+  // Tracks which products are currently visible so we don't repeat them
+  // when pulling a replacement.
+  final Set<String> _visibleIds = {};
+
+  // Full pool for the current filter — used to draw replacements from
+  List<Product> _pool = [];
+
+  // Index into _pool for the next replacement card
+  int _poolIndex = 0;
+
+  // Tracks the last selectedSection so we can detect category changes
+  String? _lastSection;
 
   static const double _swipeThreshold = 65.0;
 
@@ -31,7 +49,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
   void initState() {
     super.initState();
     _flyControllers = List.generate(
-      4,
+      _slotCount,
       (_) => AnimationController(
           vsync: this, duration: const Duration(milliseconds: 320)),
     );
@@ -40,14 +58,81 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_batchSnapshot.isEmpty) {
-      _batchSnapshot = List.from(ref.read(productProvider).currentBatch);
+    _syncWithProvider(initial: _pool.isEmpty);
+  }
+
+  // ── Sync slots with provider ──────────────────────────────────────────────
+
+  /// Called on first load and whenever the provider state changes.
+  /// [initial] = true means first time setup.
+  void _syncWithProvider({bool initial = false}) {
+    final providerState = ref.read(productProvider);
+    final section = providerState.selectedSection;
+
+    // Detect category change — full reset needed
+    final categoryChanged = section != _lastSection;
+    _lastSection = section;
+
+    if (initial || categoryChanged) {
+      _rebuildPool(section);
+      _fillAllSlots();
     }
+  }
+
+  /// Rebuild _pool from all products matching the section filter.
+  void _rebuildPool(String? section) {
+    from(p) => section == null || p.section == section;
+    // Import dummyProducts locally via provider's pool knowledge
+    final all = ref.read(productProvider.notifier).getAllProducts();
+    _pool = all.where(from).toList();
+    _poolIndex = 0;
+  }
+
+  /// Fill all 4 slots with fresh products from _pool.
+  void _fillAllSlots() {
+    _visibleIds.clear();
+    for (final c in _flyControllers) {
+      c.reset();
+    }
+
+    for (int i = 0; i < _slotCount; i++) {
+      _slots[i] = null;
+      _offsets[i] = Offset.zero;
+      _dismissed[i] = false;
+      _flyAnims[i] = null;
+    }
+
+    _poolIndex = 0;
+    for (int i = 0; i < _slotCount; i++) {
+      final p = _nextProduct();
+      _slots[i] = p;
+      if (p != null) _visibleIds.add(p.id);
+    }
+  }
+
+  /// Returns the next product from _pool that isn't already visible,
+  /// cycling back to start if needed.
+  Product? _nextProduct() {
+    if (_pool.isEmpty) return null;
+
+    final start = _poolIndex;
+    do {
+      final p = _pool[_poolIndex % _pool.length];
+      _poolIndex = (_poolIndex + 1) % _pool.length;
+      if (!_visibleIds.contains(p.id)) return p;
+    } while (_poolIndex != start);
+
+    // All products are visible (pool smaller than slots) — just return next
+    final p = _pool[_poolIndex % _pool.length];
+    _poolIndex = (_poolIndex + 1) % _pool.length;
+    return p;
   }
 
   @override
   void dispose() {
-    for (final c in _flyControllers) c.dispose();
+    for (final c in _flyControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -138,59 +223,62 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
 
   void _handleAction(int idx, SwipeDirection dir) {
     if (!mounted) return;
-    if (idx >= _batchSnapshot.length) return;
+    final product = _slots[idx];
+    if (product == null) return;
 
-    final product = _batchSnapshot[idx];
     final wishlist = ref.read(wishlistProvider.notifier);
     final cart = ref.read(cartProvider.notifier);
-    final products = ref.read(productProvider.notifier);
 
     switch (dir) {
       case SwipeDirection.left:
       case SwipeDirection.right:
-        setState(() => _dismissed[idx] = true);
         wishlist.addToWishlist(product);
         break;
       case SwipeDirection.up:
-        setState(() => _dismissed[idx] = true);
         cart.addToCart(product);
         break;
       case SwipeDirection.down:
-        products.loadNextBatch();
-        _resetAll(newBatch: ref.read(productProvider).currentBatch);
+        // Refresh — refill all slots with new products
+        setState(() => _fillAllSlots());
         return;
       case SwipeDirection.none:
         return;
     }
 
-    if (_dismissed.every((d) => d)) {
-      products.loadNextBatch();
-      _resetAll(newBatch: ref.read(productProvider).currentBatch);
-    }
-  }
+    // ── Replace this slot instantly with a new product ────────────────────
+    _visibleIds.remove(product.id);
+    final replacement = _nextProduct();
 
-  void _resetAll({List<Product>? newBatch}) {
-    for (final c in _flyControllers) c.reset();
-    if (mounted) {
-      setState(() {
-        if (newBatch != null) _batchSnapshot = List.from(newBatch);
-        for (int i = 0; i < 4; i++) {
-          _offsets[i] = Offset.zero;
-          _dismissed[i] = false;
-          _flyAnims[i] = null;
-        }
-      });
-    }
+    setState(() {
+      _dismissed[idx] = false;
+      _offsets[idx] = Offset.zero;
+      _flyAnims[idx] = null;
+      _slots[idx] = replacement;
+      if (replacement != null) _visibleIds.add(replacement.id);
+    });
+    _flyControllers[idx].reset();
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    // Watch product state to react to batch reloads
-    ref.watch(productProvider);
+    // Watch provider — react to category filter changes
+    final providerState = ref.watch(productProvider);
+    final section = providerState.selectedSection;
 
-    if (_batchSnapshot.isEmpty) return _buildEmptyState();
+    // If category changed externally (from category screen), resync
+    if (section != _lastSection) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _syncWithProvider();
+          setState(() {});
+        }
+      });
+    }
+
+    final activeSlots = _slots.where((s) => s != null).length;
+    if (activeSlots == 0 && _pool.isEmpty) return _buildEmptyState();
 
     return LayoutBuilder(builder: (context, constraints) {
       const gap = 10.0;
@@ -200,9 +288,9 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          for (int i = 0; i < _batchSnapshot.length; i++)
-            if (!_dismissed[i])
-              _buildCard(i, _batchSnapshot[i], cardW, cardH, gap),
+          for (int i = 0; i < _slotCount; i++)
+            if (_slots[i] != null && !_dismissed[i])
+              _buildCard(i, _slots[i]!, cardW, cardH, gap),
         ],
       );
     });
@@ -269,8 +357,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
           const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () {
-              ref.read(productProvider.notifier).loadNextBatch();
-              _resetAll(newBatch: ref.read(productProvider).currentBatch);
+              if (mounted) setState(() => _fillAllSlots());
             },
             child: const Text('Load More'),
           ),

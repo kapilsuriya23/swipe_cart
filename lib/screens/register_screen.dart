@@ -220,13 +220,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: RichText(
             text: TextSpan(
               style: GoogleFonts.dmSans(fontSize: 14),
-              children: [
+              children: const [
                 TextSpan(
                     text: 'Already have an account? ',
-                    style: const TextStyle(color: AppTheme.grey)),
+                    style: TextStyle(color: AppTheme.grey)),
                 TextSpan(
                     text: 'Sign In',
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppTheme.white, fontWeight: FontWeight.w700)),
               ],
             ),

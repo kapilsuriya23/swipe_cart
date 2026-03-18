@@ -86,6 +86,9 @@ class ProductNotifier extends Notifier<ProductState> {
   Product? get topCard =>
       state.currentBatch.isNotEmpty ? state.currentBatch.first : null;
   String? get selectedSection => state.selectedSection;
+
+  /// Returns the full product list — used by SwipeCardStack to build its own pool.
+  List<Product> getAllProducts() => List.unmodifiable(_all);
 }
 
 // ── Provider ──────────────────────────────────────────────────────────────────
