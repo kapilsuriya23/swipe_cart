@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
-import '../providers/cart_provider.dart';
-import '../providers/wishlist_provider.dart';
+import '../riverpod/cart_notifier.dart';
+import '../riverpod/wishlist_notifier.dart';
 
 /// Custom bottom navigation bar with badges.
-class BottomNavBar extends StatelessWidget {
+class BottomNavBar extends ConsumerWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
@@ -17,9 +17,9 @@ class BottomNavBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final cartCount = context.watch<CartProvider>().itemCount;
-    final wishlistCount = context.watch<WishlistProvider>().count;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cartCount = ref.watch(cartItemCountProvider);
+    final wishlistCount = ref.watch(wishlistCountProvider);
 
     return Container(
       decoration: const BoxDecoration(
@@ -114,7 +114,8 @@ class _NavItem extends StatelessWidget {
                         color: AppTheme.wishlistColor,
                         shape: BoxShape.circle,
                       ),
-                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      constraints:
+                          const BoxConstraints(minWidth: 16, minHeight: 16),
                       child: Text(
                         '$badge',
                         style: GoogleFonts.dmSans(

@@ -1,41 +1,44 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../providers/cart_provider.dart';
+import '../riverpod/cart_notifier.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/cart_item_card.dart';
 
-/// Cart screen – shows all products swiped down with checkout.
-class CartScreen extends StatelessWidget {
+class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cartItems = ref.watch(cartProvider);
+    final totalPrice = ref.watch(cartTotalPriceProvider);
+    final itemCount = ref.watch(cartItemCountProvider);
+
     return Scaffold(
       backgroundColor: AppTheme.black,
       body: SafeArea(
-        child: Consumer<CartProvider>(
-          builder: (context, cart, _) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context, cart.itemCount),
-                Expanded(
-                  child: cart.cartItems.isEmpty
-                      ? _buildEmptyState()
-                      : _buildCartList(cart),
-                ),
-                if (cart.cartItems.isNotEmpty)
-                  _buildCheckoutSection(context, cart),
-              ],
-            );
-          },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(context, ref, itemCount),
+            Expanded(
+              child: cartItems.isEmpty
+                  ? _buildEmptyState()
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: cartItems.length,
+                      itemBuilder: (_, i) =>
+                          CartItemCard(cartItem: cartItems[i]),
+                    ),
+            ),
+            if (cartItems.isNotEmpty) _buildCheckout(context, ref, totalPrice),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, int count) {
+  Widget _buildHeader(BuildContext context, WidgetRef ref, int count) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Row(
@@ -43,57 +46,35 @@ class CartScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Cart',
-                style: GoogleFonts.dmSans(
-                  color: AppTheme.white,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                '$count ${count == 1 ? 'item' : 'items'}',
-                style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13),
-              ),
+              Text('Cart',
+                  style: GoogleFonts.dmSans(
+                      color: AppTheme.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700)),
+              Text('$count ${count == 1 ? 'item' : 'items'}',
+                  style:
+                      GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13)),
             ],
           ),
           const Spacer(),
           if (count > 0)
             GestureDetector(
-              onTap: () => _confirmClear(context),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                child: Text(
-                  'Clear all',
+              onTap: () => _confirmClear(context, ref),
+              child: Text('Clear',
                   style: GoogleFonts.dmSans(
-                    color: Colors.redAccent,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+                      color: AppTheme.grey,
+                      fontSize: 13,
+                      decoration: TextDecoration.underline)),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildCartList(CartProvider cart) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: cart.cartItems.length,
-      itemBuilder: (context, index) {
-        return CartItemCard(cartItem: cart.cartItems[index]);
-      },
-    );
-  }
+  Widget _buildCheckout(BuildContext context, WidgetRef ref, double total) {
+    final shipping = total > 100 ? 0.0 : 9.99;
+    final grandTotal = total + shipping;
 
-  Widget _buildCheckoutSection(BuildContext context, CartProvider cart) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       decoration: const BoxDecoration(
@@ -102,90 +83,60 @@ class CartScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Subtotal row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Subtotal',
-                  style:
-                      GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
-              Text(
-                '\$${cart.totalPrice.toStringAsFixed(2)}',
-                style: GoogleFonts.dmSans(color: AppTheme.white, fontSize: 14),
-              ),
-            ],
-          ),
+          _priceRow(
+              'Subtotal', '\$${total.toStringAsFixed(2)}', AppTheme.white),
           const SizedBox(height: 8),
-          // Shipping
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Shipping',
-                  style:
-                      GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
-              Text(
-                cart.totalPrice > 100 ? 'FREE' : '\$9.99',
-                style: GoogleFonts.dmSans(
-                  color: cart.totalPrice > 100
-                      ? AppTheme.cartColor
-                      : AppTheme.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+          _priceRow(
+            'Shipping',
+            total > 100 ? 'FREE' : '\$9.99',
+            total > 100 ? AppTheme.cartColor : AppTheme.white,
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(color: AppTheme.cardBorder),
           ),
-          // Total
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Total',
-                style: GoogleFonts.dmSans(
-                  color: AppTheme.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                '\$${(cart.totalPrice + (cart.totalPrice > 100 ? 0 : 9.99)).toStringAsFixed(2)}',
-                style: GoogleFonts.dmSans(
-                  color: AppTheme.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+          _priceRow(
+              'Total', '\$${grandTotal.toStringAsFixed(2)}', AppTheme.white,
+              large: true),
           const SizedBox(height: 16),
-          // Checkout button
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () => _showCheckoutSuccess(context, cart),
+              onPressed: () => _showCheckoutSuccess(context, ref),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.white,
-                foregroundColor: AppTheme.black,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
               ),
-              child: Text(
-                'Checkout',
-                style: GoogleFonts.dmSans(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.black,
-                ),
-              ),
+              child: Text('Checkout',
+                  style: GoogleFonts.dmSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.black)),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _priceRow(String label, String value, Color valueColor,
+      {bool large = false}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label,
+            style: GoogleFonts.dmSans(
+                color: large ? AppTheme.white : AppTheme.grey,
+                fontSize: large ? 18 : 14,
+                fontWeight: large ? FontWeight.w700 : FontWeight.w400)),
+        Text(value,
+            style: GoogleFonts.dmSans(
+                color: valueColor,
+                fontSize: large ? 22 : 14,
+                fontWeight: large ? FontWeight.w700 : FontWeight.w400)),
+      ],
     );
   }
 
@@ -196,25 +147,20 @@ class CartScreen extends StatelessWidget {
         children: [
           const Text('🛒', style: TextStyle(fontSize: 64)),
           const SizedBox(height: 16),
-          Text(
-            'Your cart is empty',
-            style: GoogleFonts.dmSans(
-              color: AppTheme.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text('Your cart is empty',
+              style: GoogleFonts.dmSans(
+                  color: AppTheme.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Text(
-            'Swipe up to add products',
-            style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14),
-          ),
+          Text('Swipe up to add products',
+              style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
         ],
       ),
     );
   }
 
-  void _confirmClear(BuildContext context) {
+  void _confirmClear(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -227,14 +173,13 @@ class CartScreen extends StatelessWidget {
             style: GoogleFonts.dmSans(color: AppTheme.grey)),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child:
-                Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
-          ),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel',
+                  style: GoogleFonts.dmSans(color: AppTheme.grey))),
           TextButton(
             onPressed: () async {
-              await context.read<CartProvider>().clearCart();
-              Navigator.pop(ctx);
+              await ref.read(cartProvider.notifier).clearCart();
+              if (ctx.mounted) Navigator.pop(ctx);
             },
             child: Text('Clear',
                 style: GoogleFonts.dmSans(color: AppTheme.wishlistColor)),
@@ -244,7 +189,7 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  void _showCheckoutSuccess(BuildContext context, CartProvider cart) {
+  void _showCheckoutSuccess(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -255,27 +200,22 @@ class CartScreen extends StatelessWidget {
           children: [
             const Text('✅', style: TextStyle(fontSize: 52)),
             const SizedBox(height: 16),
-            Text(
-              'Order Placed!',
-              style: GoogleFonts.dmSans(
-                color: AppTheme.white,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            Text('Order Placed!',
+                style: GoogleFonts.dmSans(
+                    color: AppTheme.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(
-              'Your order has been successfully placed.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14),
-            ),
+            Text('Your order has been successfully placed.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () async {
-                  cart.clearCart();
-                  Navigator.pop(ctx);
+                  await ref.read(cartProvider.notifier).clearCart();
+                  if (ctx.mounted) Navigator.pop(ctx);
                 },
                 child: const Text('Continue Shopping'),
               ),

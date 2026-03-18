@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/product_model.dart';
-import '../providers/cart_provider.dart';
+import '../riverpod/cart_notifier.dart';
 import '../core/theme/app_theme.dart';
 
-/// A single item row in the Cart page.
-class CartItemCard extends StatelessWidget {
+class CartItemCard extends ConsumerWidget {
   final CartItem cartItem;
-
   const CartItemCard({super.key, required this.cartItem});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final product = cartItem.product;
 
     return Container(
@@ -25,56 +23,43 @@ class CartItemCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Product image
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
               width: 80,
               height: 96,
-              child: Image.network(
-                product.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: AppTheme.lightGrey,
-                  child: const Icon(Icons.image_not_supported,
-                      color: AppTheme.grey),
-                ),
-              ),
+              child: Image.network(product.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                      color: AppTheme.lightGrey,
+                      child: const Icon(Icons.image_not_supported,
+                          color: AppTheme.grey))),
             ),
           ),
           const SizedBox(width: 12),
-
-          // Product info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  product.name,
-                  style: GoogleFonts.dmSans(
-                    color: AppTheme.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Text(product.name,
+                    style: GoogleFonts.dmSans(
+                        color: AppTheme.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 4),
-                Text(
-                  product.category,
-                  style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 12),
-                ),
+                Text(product.category,
+                    style:
+                        GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 12)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Text(
-                      '\$${product.price.toStringAsFixed(2)}',
-                      style: GoogleFonts.dmSans(
-                        color: AppTheme.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    Text('\$${product.price.toStringAsFixed(2)}',
+                        style: GoogleFonts.dmSans(
+                            color: AppTheme.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700)),
                     const Spacer(),
                     _QuantitySelector(cartItem: cartItem),
                   ],
@@ -82,18 +67,15 @@ class CartItemCard extends StatelessWidget {
               ],
             ),
           ),
-
-          // Remove button
           const SizedBox(width: 8),
           GestureDetector(
             onTap: () async =>
-                context.read<CartProvider>().removeFromCart(product),
+                ref.read(cartProvider.notifier).removeFromCart(product),
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.lightGrey,
-                borderRadius: BorderRadius.circular(8),
-              ),
+                  color: AppTheme.lightGrey,
+                  borderRadius: BorderRadius.circular(8)),
               child: const Icon(Icons.close, color: AppTheme.grey, size: 16),
             ),
           ),
@@ -103,42 +85,38 @@ class CartItemCard extends StatelessWidget {
   }
 }
 
-class _QuantitySelector extends StatelessWidget {
+class _QuantitySelector extends ConsumerWidget {
   final CartItem cartItem;
   const _QuantitySelector({required this.cartItem});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: AppTheme.cardBorder),
-        borderRadius: BorderRadius.circular(8),
-      ),
+          border: Border.all(color: AppTheme.cardBorder),
+          borderRadius: BorderRadius.circular(8)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _QtyButton(
             icon: Icons.remove,
-            onTap: () async => context
-                .read<CartProvider>()
+            onTap: () => ref
+                .read(cartProvider.notifier)
                 .decrementQuantity(cartItem.product),
           ),
           Container(
             width: 36,
             alignment: Alignment.center,
-            child: Text(
-              '${cartItem.quantity}',
-              style: GoogleFonts.dmSans(
-                color: AppTheme.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: Text('${cartItem.quantity}',
+                style: GoogleFonts.dmSans(
+                    color: AppTheme.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700)),
           ),
           _QtyButton(
             icon: Icons.add,
-            onTap: () async => context
-                .read<CartProvider>()
+            onTap: () => ref
+                .read(cartProvider.notifier)
                 .incrementQuantity(cartItem.product),
           ),
         ],

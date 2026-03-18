@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../riverpod/cart_notifier.dart';
+import '../riverpod/wishlist_notifier.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/swipe_card_stack.dart';
 
-/// Home screen – 4 swipeable product card grid.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppTheme.black,
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context),
+            _buildHeader(ref),
             const SizedBox(height: 8),
             const Expanded(child: _SwipeArea()),
             const SizedBox(height: 12),
@@ -24,9 +26,10 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    //final cartCount = context.watch<CartProvider>().itemCount;
-    //final wishCount = context.watch<WishlistProvider>().count;
+  Widget _buildHeader(WidgetRef ref) {
+    // Use derived providers — only rebuilds the badge, not the whole header
+    final cartCount = ref.watch(cartItemCountProvider);
+    final wishlistCount = ref.watch(wishlistCountProvider);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -35,35 +38,22 @@ class HomeScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'SWIPECART',
-                style: GoogleFonts.dmMono(
-                  color: AppTheme.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2,
-                ),
-              ),
-              Text(
-                'Discover your style',
-                style: GoogleFonts.dmSans(
-                  color: AppTheme.grey,
-                  fontSize: 13,
-                ),
-              ),
+              Text('SWIPE CART',
+                  style: GoogleFonts.dmMono(
+                      color: AppTheme.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2)),
+              Text('Discover your style',
+                  style:
+                      GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13)),
             ],
           ),
-          // const Spacer(),
-          // _StatBadge(icon: '❤️', count: wishCount),
-          // const SizedBox(width: 12),
-          // _StatBadge(icon: '🛒', count: cartCount),
         ],
       ),
     );
   }
 }
-
-// ── Sub-widgets ──────────────────────────────────────────────────────────────
 
 class _SwipeArea extends StatelessWidget {
   const _SwipeArea();
@@ -77,7 +67,6 @@ class _SwipeArea extends StatelessWidget {
   }
 }
 
-// ignore: unused_element
 class _StatBadge extends StatelessWidget {
   final String icon;
   final int count;
@@ -96,21 +85,17 @@ class _StatBadge extends StatelessWidget {
         children: [
           Text(icon, style: const TextStyle(fontSize: 14)),
           const SizedBox(width: 4),
-          Text(
-            '$count',
-            style: GoogleFonts.dmSans(
-              color: AppTheme.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text('$count',
+              style: GoogleFonts.dmSans(
+                  color: AppTheme.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700)),
         ],
       ),
     );
   }
 }
 
-// ignore: unused_element
 class _Hint extends StatelessWidget {
   final String icon;
   final String label;
@@ -126,14 +111,12 @@ class _Hint extends StatelessWidget {
             style: TextStyle(
                 color: color, fontSize: 14, fontWeight: FontWeight.w700)),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: GoogleFonts.dmMono(
-              // ignore: deprecated_member_use
-              color: color.withOpacity(0.8),
-              fontSize: 10,
-              letterSpacing: 1),
-        ),
+        Text(label,
+            style: GoogleFonts.dmMono(
+                // ignore: deprecated_member_use
+                color: color.withValues(alpha: 0.8),
+                fontSize: 10,
+                letterSpacing: 1)),
       ],
     );
   }

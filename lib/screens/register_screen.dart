@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
-import '../providers/auth_provider.dart';
+import '../riverpod/auth_notifier.dart';
 
-class RegisterScreen extends StatefulWidget {
-  /// Called when registration succeeds — AuthGate swaps to LoginScreen.
+class RegisterScreen extends ConsumerStatefulWidget {
   final void Function({bool registrationSuccess})? onGoToLogin;
 
   const RegisterScreen({super.key, this.onGoToLogin});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
@@ -44,8 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
-    // register() is now async — await it
-    final result = await context.read<AuthProvider>().register(
+    final result = await ref.read(authProvider.notifier).register(
           name: _nameCtrl.text,
           email: _emailCtrl.text,
           password: _passCtrl.text,
@@ -55,7 +53,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = false);
 
     if (result.success) {
-      // Tell AuthGate to show LoginScreen with the success banner
       widget.onGoToLogin?.call(registrationSuccess: true);
     } else {
       setState(() => _errorMessage = result.error);
@@ -92,187 +89,160 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildBackButton() {
-    return GestureDetector(
-      onTap: () => widget.onGoToLogin?.call(registrationSuccess: false),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: AppTheme.darkGrey,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.cardBorder),
-        ),
-        child: const Icon(Icons.arrow_back_ios_new,
-            color: AppTheme.white, size: 16),
-      ),
-    );
-  }
-
-  Widget _buildBranding() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'CREATE ACCOUNT',
-          style: GoogleFonts.dmMono(
-            color: AppTheme.white,
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 2,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Join Swipe Right and discover\nyour perfect style.',
-          style: GoogleFonts.dmSans(
-              color: AppTheme.grey, fontSize: 15, height: 1.5),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFields() {
-    return Column(
-      children: [
-        _AuthField(
-          controller: _nameCtrl,
-          label: 'Full Name',
-          hint: 'Alex Jordan',
-          icon: Icons.person_outline,
-          keyboardType: TextInputType.name,
-        ),
-        const SizedBox(height: 16),
-        _AuthField(
-          controller: _emailCtrl,
-          label: 'Email',
-          hint: 'you@example.com',
-          icon: Icons.mail_outline,
-          keyboardType: TextInputType.emailAddress,
-        ),
-        const SizedBox(height: 16),
-        _AuthField(
-          controller: _passCtrl,
-          label: 'Password',
-          hint: 'Min. 6 characters',
-          icon: Icons.lock_outline,
-          obscure: _obscurePass,
-          suffixIcon: IconButton(
-            icon: Icon(
-              _obscurePass ? Icons.visibility_off : Icons.visibility,
-              color: AppTheme.grey,
-              size: 20,
-            ),
-            onPressed: () => setState(() => _obscurePass = !_obscurePass),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _AuthField(
-          controller: _confirmCtrl,
-          label: 'Confirm Password',
-          hint: 'Repeat your password',
-          icon: Icons.lock_outline,
-          obscure: _obscureConfirm,
-          suffixIcon: IconButton(
-            icon: Icon(
-              _obscureConfirm ? Icons.visibility_off : Icons.visibility,
-              color: AppTheme.grey,
-              size: 20,
-            ),
-            onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildError() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppTheme.wishlistColor.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.wishlistColor.withOpacity(0.4)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline,
-              color: AppTheme.wishlistColor, size: 16),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(_errorMessage!,
-                style: GoogleFonts.dmSans(
-                    color: AppTheme.wishlistColor, fontSize: 13)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRegisterButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _register,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.white,
-          foregroundColor: AppTheme.black,
-          padding: const EdgeInsets.symmetric(vertical: 17),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          disabledBackgroundColor: AppTheme.grey,
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppTheme.black),
-              )
-            : Text(
-                'Create Account',
-                style: GoogleFonts.dmSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.black),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildLoginLink() {
-    return Center(
-      child: GestureDetector(
+  Widget _buildBackButton() => GestureDetector(
         onTap: () => widget.onGoToLogin?.call(registrationSuccess: false),
-        child: RichText(
-          text: TextSpan(
-            style: GoogleFonts.dmSans(fontSize: 14),
-            children: [
-              TextSpan(
-                  text: 'Already have an account? ',
-                  style: TextStyle(color: AppTheme.grey)),
-              TextSpan(
-                text: 'Sign In',
-                style: TextStyle(
-                    color: AppTheme.white, fontWeight: FontWeight.w700),
-              ),
-            ],
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppTheme.darkGrey,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.cardBorder),
+          ),
+          child: const Icon(Icons.arrow_back_ios_new,
+              color: AppTheme.white, size: 16),
+        ),
+      );
+
+  Widget _buildBranding() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('CREATE ACCOUNT',
+              style: GoogleFonts.dmMono(
+                  color: AppTheme.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2)),
+          const SizedBox(height: 8),
+          Text('Join Swipe Right and discover\nyour perfect style.',
+              style: GoogleFonts.dmSans(
+                  color: AppTheme.grey, fontSize: 15, height: 1.5)),
+        ],
+      );
+
+  Widget _buildFields() => Column(
+        children: [
+          _AuthField(
+              controller: _nameCtrl,
+              label: 'Full Name',
+              hint: 'Alex Jordan',
+              icon: Icons.person_outline,
+              keyboardType: TextInputType.name),
+          const SizedBox(height: 16),
+          _AuthField(
+              controller: _emailCtrl,
+              label: 'Email',
+              hint: 'you@example.com',
+              icon: Icons.mail_outline,
+              keyboardType: TextInputType.emailAddress),
+          const SizedBox(height: 16),
+          _AuthField(
+              controller: _passCtrl,
+              label: 'Password',
+              hint: 'Min. 6 characters',
+              icon: Icons.lock_outline,
+              obscure: _obscurePass,
+              suffixIcon: IconButton(
+                icon: Icon(
+                    _obscurePass ? Icons.visibility_off : Icons.visibility,
+                    color: AppTheme.grey,
+                    size: 20),
+                onPressed: () => setState(() => _obscurePass = !_obscurePass),
+              )),
+          const SizedBox(height: 16),
+          _AuthField(
+              controller: _confirmCtrl,
+              label: 'Confirm Password',
+              hint: 'Repeat your password',
+              icon: Icons.lock_outline,
+              obscure: _obscureConfirm,
+              suffixIcon: IconButton(
+                icon: Icon(
+                    _obscureConfirm ? Icons.visibility_off : Icons.visibility,
+                    color: AppTheme.grey,
+                    size: 20),
+                onPressed: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm),
+              )),
+        ],
+      );
+
+  Widget _buildError() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.wishlistColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+          border:
+              Border.all(color: AppTheme.wishlistColor.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline,
+                color: AppTheme.wishlistColor, size: 16),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(_errorMessage!,
+                    style: GoogleFonts.dmSans(
+                        color: AppTheme.wishlistColor, fontSize: 13))),
+          ],
+        ),
+      );
+
+  Widget _buildRegisterButton() => SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: _isLoading ? null : _register,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.white,
+            foregroundColor: AppTheme.black,
+            padding: const EdgeInsets.symmetric(vertical: 17),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            disabledBackgroundColor: AppTheme.grey,
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: AppTheme.black))
+              : Text('Create Account',
+                  style: GoogleFonts.dmSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.black)),
+        ),
+      );
+
+  Widget _buildLoginLink() => Center(
+        child: GestureDetector(
+          onTap: () => widget.onGoToLogin?.call(registrationSuccess: false),
+          child: RichText(
+            text: TextSpan(
+              style: GoogleFonts.dmSans(fontSize: 14),
+              children: [
+                TextSpan(
+                    text: 'Already have an account? ',
+                    style: const TextStyle(color: AppTheme.grey)),
+                TextSpan(
+                    text: 'Sign In',
+                    style: const TextStyle(
+                        color: AppTheme.white, fontWeight: FontWeight.w700)),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
-// ── Reusable text field ───────────────────────────────────────────────────────
+// ── Reusable auth text field ──────────────────────────────────────────────────
 
 class _AuthField extends StatelessWidget {
   final TextEditingController controller;
-  final String label;
-  final String hint;
+  final String label, hint;
+  final IconData icon;
   final bool obscure;
   final TextInputType? keyboardType;
-  final IconData icon;
   final Widget? suffixIcon;
 
   const _AuthField({

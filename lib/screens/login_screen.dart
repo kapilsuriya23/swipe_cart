@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
-import '../providers/auth_provider.dart';
+import '../riverpod/auth_notifier.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   final bool showRegistrationSuccess;
-
-  /// Called when user taps "Sign Up" — AuthGate swaps to RegisterScreen.
   final VoidCallback? onGoToRegister;
 
   const LoginScreen({
@@ -17,10 +15,10 @@ class LoginScreen extends StatefulWidget {
   });
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
 
@@ -34,21 +32,17 @@ class _LoginScreenState extends State<LoginScreen> {
     if (widget.showRegistrationSuccess) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '✅  Account created! Please sign in.',
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('✅  Account created! Please sign in.',
               style: GoogleFonts.dmSans(
-                  color: AppTheme.black, fontWeight: FontWeight.w700),
-            ),
-            backgroundColor: AppTheme.cartColor,
-            duration: const Duration(seconds: 3),
-            behavior: SnackBarBehavior.floating,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
-          ),
-        );
+                  color: AppTheme.black, fontWeight: FontWeight.w700)),
+          backgroundColor: AppTheme.cartColor,
+          duration: const Duration(seconds: 3),
+          behavior: SnackBarBehavior.floating,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.all(16),
+        ));
       });
     }
   }
@@ -66,8 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
     });
 
-    // login() is now async — await it
-    final result = await context.read<AuthProvider>().login(
+    final result = await ref.read(authProvider.notifier).login(
           email: _emailCtrl.text,
           password: _passCtrl.text,
         );
@@ -77,8 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = false;
       _errorMessage = result.success ? null : result.error;
     });
-    // On success: AuthProvider.isLoggedIn → true → AuthGate rebuilds → RootNavigator
-    // No Navigator call needed here at all.
+    // On success authProvider state changes → AuthGate rebuilds → RootNavigator shown
   }
 
   @override
@@ -111,166 +103,140 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildBranding() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'SWIPE RIGHT',
-          style: GoogleFonts.dmMono(
-            color: AppTheme.white,
-            fontSize: 28,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 3,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Welcome back.\nSign in to continue.',
-          style: GoogleFonts.dmSans(
-              color: AppTheme.grey, fontSize: 16, height: 1.5),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFields() {
-    return Column(
-      children: [
-        _AuthField(
-          controller: _emailCtrl,
-          label: 'Email',
-          hint: 'you@example.com',
-          keyboardType: TextInputType.emailAddress,
-          icon: Icons.mail_outline,
-        ),
-        const SizedBox(height: 16),
-        _AuthField(
-          controller: _passCtrl,
-          label: 'Password',
-          hint: '••••••••',
-          obscure: _obscurePassword,
-          icon: Icons.lock_outline,
-          suffixIcon: IconButton(
-            icon: Icon(
-              _obscurePassword ? Icons.visibility_off : Icons.visibility,
-              color: AppTheme.grey,
-              size: 20,
-            ),
-            onPressed: () =>
-                setState(() => _obscurePassword = !_obscurePassword),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildError() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        // ignore: deprecated_member_use
-        color: AppTheme.wishlistColor.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(10),
-        // ignore: deprecated_member_use
-        border: Border.all(color: AppTheme.wishlistColor.withOpacity(0.4)),
-      ),
-      child: Row(
+  Widget _buildBranding() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline,
-              color: AppTheme.wishlistColor, size: 16),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(_errorMessage!,
-                style: GoogleFonts.dmSans(
-                    color: AppTheme.wishlistColor, fontSize: 13)),
+          Text('SWIPE RIGHT',
+              style: GoogleFonts.dmMono(
+                  color: AppTheme.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 3)),
+          const SizedBox(height: 8),
+          Text('Welcome back.\nSign in to continue.',
+              style: GoogleFonts.dmSans(
+                  color: AppTheme.grey, fontSize: 16, height: 1.5)),
+        ],
+      );
+
+  Widget _buildFields() => Column(
+        children: [
+          _AuthField(
+            controller: _emailCtrl,
+            label: 'Email',
+            hint: 'you@example.com',
+            icon: Icons.mail_outline,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 16),
+          _AuthField(
+            controller: _passCtrl,
+            label: 'Password',
+            hint: '••••••••',
+            icon: Icons.lock_outline,
+            obscure: _obscurePassword,
+            suffixIcon: IconButton(
+              icon: Icon(
+                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  color: AppTheme.grey,
+                  size: 20),
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+            ),
           ),
         ],
-      ),
-    );
-  }
+      );
 
-  Widget _buildLoginButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _login,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.white,
-          foregroundColor: AppTheme.black,
-          padding: const EdgeInsets.symmetric(vertical: 17),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          disabledBackgroundColor: AppTheme.grey,
+  Widget _buildError() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.wishlistColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+          border:
+              Border.all(color: AppTheme.wishlistColor.withValues(alpha: 0.4)),
         ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppTheme.black),
-              )
-            : Text(
-                'Sign In',
-                style: GoogleFonts.dmSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.black),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Row(
-      children: [
-        const Expanded(
-            child: Divider(color: AppTheme.cardBorder, thickness: 1)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('or',
-              style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13)),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline,
+                color: AppTheme.wishlistColor, size: 16),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(_errorMessage!,
+                    style: GoogleFonts.dmSans(
+                        color: AppTheme.wishlistColor, fontSize: 13))),
+          ],
         ),
-        const Expanded(
-            child: Divider(color: AppTheme.cardBorder, thickness: 1)),
-      ],
-    );
-  }
+      );
 
-  Widget _buildRegisterLink() {
-    return Center(
-      child: GestureDetector(
-        // Use the callback from AuthGate — no Navigator needed
-        onTap: widget.onGoToRegister,
-        child: RichText(
-          text: TextSpan(
-            style: GoogleFonts.dmSans(fontSize: 14),
-            children: const [
-              TextSpan(
-                  text: "Don't have an account? ",
-                  style: TextStyle(color: AppTheme.grey)),
-              TextSpan(
-                text: 'Sign Up',
-                style: TextStyle(
-                    color: AppTheme.white, fontWeight: FontWeight.w700),
-              ),
-            ],
+  Widget _buildLoginButton() => SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: _isLoading ? null : _login,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.white,
+            foregroundColor: AppTheme.black,
+            padding: const EdgeInsets.symmetric(vertical: 17),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            disabledBackgroundColor: AppTheme.grey,
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: AppTheme.black))
+              : Text('Sign In',
+                  style: GoogleFonts.dmSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.black)),
+        ),
+      );
+
+  Widget _buildDivider() => Row(
+        children: [
+          const Expanded(
+              child: Divider(color: AppTheme.cardBorder, thickness: 1)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text('or',
+                style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13)),
+          ),
+          const Expanded(
+              child: Divider(color: AppTheme.cardBorder, thickness: 1)),
+        ],
+      );
+
+  Widget _buildRegisterLink() => Center(
+        child: GestureDetector(
+          onTap: widget.onGoToRegister,
+          child: RichText(
+            text: TextSpan(
+              style: GoogleFonts.dmSans(fontSize: 14),
+              children: [
+                TextSpan(
+                    text: "Don't have an account? ",
+                    style: const TextStyle(color: AppTheme.grey)),
+                TextSpan(
+                    text: 'Sign Up',
+                    style: const TextStyle(
+                        color: AppTheme.white, fontWeight: FontWeight.w700)),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
-// ── Reusable text field ───────────────────────────────────────────────────────
+// ── Reusable auth text field ──────────────────────────────────────────────────
 
 class _AuthField extends StatelessWidget {
   final TextEditingController controller;
-  final String label;
-  final String hint;
+  final String label, hint;
+  final IconData icon;
   final bool obscure;
   final TextInputType? keyboardType;
-  final IconData icon;
   final Widget? suffixIcon;
 
   const _AuthField({

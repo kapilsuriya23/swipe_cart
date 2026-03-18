@@ -1,208 +1,172 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
-import '../providers/auth_provider.dart';
-//import '../providers/cart_provider.dart';
-//import '../providers/wishlist_provider.dart';
+import '../riverpod/auth_notifier.dart';
 
-/// Profile screen — shows authenticated user data with edit + logout.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.black,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
-              _buildProfileHeader(context),
-              const SizedBox(height: 28),
-              const SizedBox(height: 32),
-              _buildMenuSection(context),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authAsync = ref.watch(authProvider);
 
-  // ── Header ───────────────────────────────────────────────────────────────
+    return authAsync.when(
+      loading: () => const Scaffold(
+          backgroundColor: AppTheme.black,
+          body:
+              Center(child: CircularProgressIndicator(color: AppTheme.white))),
+      error: (_, __) => const Scaffold(backgroundColor: AppTheme.black),
+      data: (authState) {
+        final user = authState.currentUser;
+        if (user == null) {
+          return const Scaffold(backgroundColor: AppTheme.black);
+        }
 
-  Widget _buildProfileHeader(BuildContext context) {
-    final user = context.watch<AuthProvider>().currentUser;
-    if (user == null) return const SizedBox.shrink();
+        return Scaffold(
+          backgroundColor: AppTheme.black,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  // ── Header ──────────────────────────────────────────────
+                  Row(
+                    children: [
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: AppTheme.cardBorder, width: 2),
+                            color: AppTheme.darkGrey),
+                        child: Center(
+                          child: Text(user.initials,
+                              style: GoogleFonts.dmSans(
+                                  color: AppTheme.white,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(user.name,
+                                style: GoogleFonts.dmSans(
+                                    color: AppTheme.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            Text(user.email,
+                                style: GoogleFonts.dmSans(
+                                    color: AppTheme.grey, fontSize: 13),
+                                overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 6),
+                          ],
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => _showEditDialog(context, ref),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                              color: AppTheme.darkGrey,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppTheme.cardBorder)),
+                          child: const Icon(Icons.edit_outlined,
+                              color: AppTheme.white, size: 18),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
 
-    return Row(
-      children: [
-        Container(
-          width: 80,
-          height: 80,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.cardBorder, width: 2),
-            color: AppTheme.darkGrey,
-          ),
-          child: Center(
-            child: Text(
-              user.initials,
-              style: GoogleFonts.dmSans(
-                  color: AppTheme.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
-        const SizedBox(width: 20),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                user.name,
-                style: GoogleFonts.dmSans(
-                    color: AppTheme.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                user.email,
-                style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13),
-                overflow: TextOverflow.ellipsis,
-              ),
-              // const SizedBox(height: 6),
-              // Container(
-              //   padding:
-              //       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              //   decoration: BoxDecoration(
-              //     color: AppTheme.darkGrey,
-              //     borderRadius: BorderRadius.circular(20),
-              //     border: Border.all(color: AppTheme.cardBorder),
-              //   ),
-              // ),
-            ],
-          ),
-        ),
-        // Edit button
-        GestureDetector(
-          onTap: () => _showEditProfileDialog(context),
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppTheme.darkGrey,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.cardBorder),
-            ),
-            child: const Icon(Icons.edit_outlined,
-                color: AppTheme.white, size: 18),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── Menu ─────────────────────────────────────────────────────────────────
-
-  Widget _buildMenuSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionLabel('ACCOUNT'),
-        const SizedBox(height: 12),
-        _MenuItem(
-            icon: Icons.shopping_bag_outlined,
-            label: 'My Orders',
-            onTap: () => _showComingSoon(context)),
-        _MenuItem(
-            icon: Icons.location_on_outlined,
-            label: 'Addresses',
-            onTap: () => _showComingSoon(context)),
-        _MenuItem(
-            icon: Icons.payment_outlined,
-            label: 'Payment Methods',
-            onTap: () => _showComingSoon(context)),
-        _MenuItem(
-            icon: Icons.checkroom,
-            label: 'Virtual Trial',
-            onTap: () => _showComingSoon(context)),
-        const SizedBox(height: 24),
-        _sectionLabel('PREFERENCES'),
-        const SizedBox(height: 12),
-        _MenuItem(
-            icon: Icons.notifications_outlined,
-            label: 'Notifications',
-            onTap: () => _showComingSoon(context)),
-        _MenuItem(
-            icon: Icons.settings_outlined,
-            label: 'Settings',
-            onTap: () => _showComingSoon(context)),
-        _MenuItem(
-            icon: Icons.help_outline,
-            label: 'Help & Support',
-            onTap: () => _showComingSoon(context)),
-        const SizedBox(height: 28),
-        // Logout button
-        GestureDetector(
-          onTap: () => _showLogoutDialog(context),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(
-              border: Border.all(
-                  // ignore: deprecated_member_use
-                  color: AppTheme.wishlistColor.withOpacity(0.5)),
-              borderRadius: BorderRadius.circular(14),
-              // ignore: deprecated_member_use
-              color: AppTheme.wishlistColor.withOpacity(0.06),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              'Log Out',
-              style: GoogleFonts.dmSans(
-                color: AppTheme.wishlistColor,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+                  const SizedBox(height: 32),
+                  // ── Menu ─────────────────────────────────────────────────
+                  _sectionLabel('ACCOUNT'),
+                  const SizedBox(height: 12),
+                  _MenuItem(
+                      icon: Icons.shopping_bag_outlined,
+                      label: 'My Orders',
+                      onTap: () => _showComingSoon(context)),
+                  _MenuItem(
+                      icon: Icons.location_on_outlined,
+                      label: 'Addresses',
+                      onTap: () => _showComingSoon(context)),
+                  _MenuItem(
+                      icon: Icons.payment_outlined,
+                      label: 'Payment Methods',
+                      onTap: () => _showComingSoon(context)),
+                  const SizedBox(height: 24),
+                  _sectionLabel('PREFERENCES'),
+                  const SizedBox(height: 12),
+                  _MenuItem(
+                      icon: Icons.notifications_outlined,
+                      label: 'Notifications',
+                      onTap: () => _showComingSoon(context)),
+                  _MenuItem(
+                      icon: Icons.settings_outlined,
+                      label: 'Settings',
+                      onTap: () => _showComingSoon(context)),
+                  _MenuItem(
+                      icon: Icons.help_outline,
+                      label: 'Help & Support',
+                      onTap: () => _showComingSoon(context)),
+                  const SizedBox(height: 28),
+                  // Logout
+                  GestureDetector(
+                    onTap: () => _showLogoutDialog(context, ref),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        // ignore: deprecated_member_use
+                        border: Border.all(
+                            color:
+                                AppTheme.wishlistColor.withValues(alpha: 0.5)),
+                        borderRadius: BorderRadius.circular(14),
+                        // ignore: deprecated_member_use
+                        color: AppTheme.wishlistColor.withValues(alpha: 0.06),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text('Log Out',
+                          style: GoogleFonts.dmSans(
+                              color: AppTheme.wishlistColor,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Center(
+                    child: Text('SWIPE RIGHT v1.0.0',
+                        style: GoogleFonts.dmMono(
+                            // ignore: deprecated_member_use
+                            color: AppTheme.grey.withValues(alpha: 0.5),
+                            fontSize: 10,
+                            letterSpacing: 2)),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 24),
-        Center(
-          child: Text(
-            'SWIPE RIGHT v1.0.0',
-            style: GoogleFonts.dmMono(
-              // ignore: deprecated_member_use
-              color: AppTheme.grey.withOpacity(0.5),
-              fontSize: 10,
-              letterSpacing: 2,
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 
-  Widget _sectionLabel(String text) {
-    return Text(
-      text,
+  Widget _sectionLabel(String text) => Text(text,
       style: GoogleFonts.dmMono(
-          color: AppTheme.grey, fontSize: 11, letterSpacing: 2),
-    );
-  }
+          color: AppTheme.grey, fontSize: 11, letterSpacing: 2));
 
-  // ── Edit profile dialog ───────────────────────────────────────────────────
-
-  void _showEditProfileDialog(BuildContext context) {
-    final user = context.read<AuthProvider>().currentUser;
+  void _showEditDialog(BuildContext context, WidgetRef ref) {
+    final user = ref.read(authProvider).valueOrNull?.currentUser;
     if (user == null) return;
 
-    // Controllers created here; disposed when dialog closes via .then()
     final nameCtrl = TextEditingController(text: user.name);
     final emailCtrl = TextEditingController(text: user.email);
 
@@ -211,13 +175,9 @@ class ProfileScreen extends StatelessWidget {
       builder: (ctx) => _EditProfileDialog(
         nameCtrl: nameCtrl,
         emailCtrl: emailCtrl,
-        onSave: (name, email) async {
-          // ✅ Properly await the async updateProfile call
-          final result = await context
-              .read<AuthProvider>()
-              .updateProfile(name: name, email: email);
-          return result;
-        },
+        onSave: (name, email) => ref
+            .read(authProvider.notifier)
+            .updateProfile(name: name, email: email),
         onSuccess: () {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('Profile updated!',
@@ -233,16 +193,13 @@ class ProfileScreen extends StatelessWidget {
         },
       ),
     ).then((_) {
-      // Dispose controllers after dialog is fully closed
       nameCtrl.dispose();
       emailCtrl.dispose();
     });
   }
 
-  // ── Logout dialog ─────────────────────────────────────────────────────────
-
-  void _showLogoutDialog(BuildContext context) {
-    showDialog<void>(
+  void _showLogoutDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.darkGrey,
@@ -254,15 +211,13 @@ class ProfileScreen extends StatelessWidget {
             style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child:
-                Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey)),
-          ),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel',
+                  style: GoogleFonts.dmSans(color: AppTheme.grey))),
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              // ✅ Properly await the async logout call
-              await context.read<AuthProvider>().logout();
+              await ref.read(authProvider.notifier).logout();
             },
             child: Text('Log Out',
                 style: GoogleFonts.dmSans(
@@ -290,7 +245,7 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-// ── Edit Profile Dialog (StatefulWidget so it can show loading + errors) ─────
+// ── Edit Profile Dialog ───────────────────────────────────────────────────────
 
 class _EditProfileDialog extends StatefulWidget {
   final TextEditingController nameCtrl;
@@ -332,11 +287,11 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   // ignore: deprecated_member_use
-                  color: AppTheme.wishlistColor.withOpacity(0.1),
+                  color: AppTheme.wishlistColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
+                  // ignore: deprecated_member_use
                   border: Border.all(
-                      // ignore: deprecated_member_use
-                      color: AppTheme.wishlistColor.withOpacity(0.4)),
+                      color: AppTheme.wishlistColor.withValues(alpha: 0.4)),
                 ),
                 child: Text(_error!,
                     style: GoogleFonts.dmSans(
@@ -368,8 +323,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: AppTheme.white),
-                )
+                      strokeWidth: 2, color: AppTheme.white))
               : Text('Save',
                   style: GoogleFonts.dmSans(
                       color: AppTheme.white, fontWeight: FontWeight.w700)),
@@ -383,13 +337,9 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       _saving = true;
       _error = null;
     });
-
-    // ✅ Await the async result properly inside a StatefulWidget
     final result =
         await widget.onSave(widget.nameCtrl.text, widget.emailCtrl.text);
-
     if (!mounted) return;
-
     if (result.success) {
       Navigator.pop(context);
       widget.onSuccess();
@@ -402,13 +352,11 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   }
 }
 
-// ── Sub-widgets ──────────────────────────────────────────────────────────────
+// ── Sub-widgets ───────────────────────────────────────────────────────────────
 
 // ignore: unused_element
 class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String icon;
+  final String label, value, icon;
   const _StatCard(
       {required this.label, required this.value, required this.icon});
 
@@ -417,10 +365,9 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       decoration: BoxDecoration(
-        color: AppTheme.darkGrey,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+          color: AppTheme.darkGrey,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppTheme.cardBorder)),
       child: Column(
         children: [
           Text(icon, style: const TextStyle(fontSize: 22)),
@@ -453,20 +400,17 @@ class _MenuItem extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 2),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: AppTheme.darkGrey,
-          borderRadius: BorderRadius.circular(12),
-        ),
+            color: AppTheme.darkGrey, borderRadius: BorderRadius.circular(12)),
         child: Row(
           children: [
             Icon(icon, color: AppTheme.white, size: 20),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(label,
-                  style: GoogleFonts.dmSans(
-                      color: AppTheme.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500)),
-            ),
+                child: Text(label,
+                    style: GoogleFonts.dmSans(
+                        color: AppTheme.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500))),
             const Icon(Icons.arrow_forward_ios, color: AppTheme.grey, size: 14),
           ],
         ),
@@ -480,22 +424,19 @@ class _DialogField extends StatelessWidget {
   final String label;
   final IconData icon;
   final TextInputType? keyboardType;
-
-  const _DialogField({
-    required this.controller,
-    required this.label,
-    required this.icon,
-    this.keyboardType,
-  });
+  const _DialogField(
+      {required this.controller,
+      required this.label,
+      required this.icon,
+      this.keyboardType});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.lightGrey,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+          color: AppTheme.lightGrey,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.cardBorder)),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,

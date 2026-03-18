@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'core/theme/app_theme.dart';
-import 'providers/auth_provider.dart';
-import 'providers/product_provider.dart';
-import 'providers/cart_provider.dart';
-import 'providers/wishlist_provider.dart';
+import 'riverpod/auth_notifier.dart';
+import 'riverpod/cart_notifier.dart';
+import 'riverpod/wishlist_notifier.dart';
 import 'screens/home_screen.dart';
 import 'screens/wishlist_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
-import 'widgets/bottom_navbar.dart';
 import 'screens/onboarding_screen.dart';
+import 'widgets/bottom_navbar.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -27,163 +26,126 @@ void main() async {
     statusBarIconBrightness: Brightness.light,
   ));
 
-  // Initialise providers before runApp so we can await async operations
-  final authProvider = AuthProvider();
-  final cartProvider = CartProvider();
-  final wishlistProvider = WishlistProvider();
-
-  // Restore previous session
-  await authProvider.tryAutoLogin();
-
-  // If a session was restored, load that user's cart & wishlist immediately
-  if (authProvider.isLoggedIn) {
-    final userId = authProvider.currentUser!.id;
-    await Future.wait([
-      cartProvider.loadForUser(userId),
-      wishlistProvider.loadForUser(userId),
-    ]);
-  }
-
-  runApp(SwipeRightApp(
-    authProvider: authProvider,
-    cartProvider: cartProvider,
-    wishlistProvider: wishlistProvider,
-  ));
+  runApp(const ProviderScope(child: SwipeRightApp()));
 }
 
-class SwipeRightApp extends StatelessWidget {
-  final AuthProvider authProvider;
-  final CartProvider cartProvider;
-  final WishlistProvider wishlistProvider;
+// ─────────────────────────────────────────────────────────────────────────────
 
-  const SwipeRightApp({
-    super.key,
-    required this.authProvider,
-    required this.cartProvider,
-    required this.wishlistProvider,
-  });
+class SwipeRightApp extends StatelessWidget {
+  const SwipeRightApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider.value(value: authProvider),
-        ChangeNotifierProvider(create: (_) => ProductProvider()),
-        ChangeNotifierProvider.value(value: cartProvider),
-        ChangeNotifierProvider.value(value: wishlistProvider),
-      ],
-      child: MaterialApp(
-        title: 'Swipe Right',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.theme,
-        home: const AppEntry(),
-      ),
+    return MaterialApp(
+      title: 'Swipe Right',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.theme,
+      home: const AuthGate(),
     );
   }
 }
 
-class AppEntry extends StatelessWidget {
-  const AppEntry({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
-
-    // 🔥 NOT LOGGED IN → SHOW ONBOARDING
-    if (!isLoggedIn) {
-      return const OnboardingScreen();
-    }
-
-    // ✅ LOGGED IN → NORMAL FLOW
-    return const AuthGate();
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
-/// AuthGate — watches login state and swaps between auth screens and app.
-/// Also handles loading/clearing cart & wishlist data on login/logout.
+/// AuthGate — watches authProvider and routes between onboarding/login/register and app.
 // ─────────────────────────────────────────────────────────────────────────────
 enum _AuthScreen { login, register }
 
-class AuthGate extends StatefulWidget {
+class AuthGate extends ConsumerStatefulWidget {
   const AuthGate({super.key});
 
   @override
-  State<AuthGate> createState() => _AuthGateState();
+  ConsumerState<AuthGate> createState() => _AuthGateState();
 }
 
-class _AuthGateState extends State<AuthGate> {
-  _AuthScreen _authScreen = _AuthScreen.login;
+class _AuthGateState extends ConsumerState<AuthGate> {
+  _AuthScreen _screen = _AuthScreen.login;
   bool _showRegisterSuccess = false;
-
-  // Track previous login state to detect transitions
-  bool _wasLoggedIn = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final auth = context.read<AuthProvider>();
-    final isLoggedIn = auth.isLoggedIn;
-
-    // Detected a login transition → load user data
-    if (isLoggedIn && !_wasLoggedIn) {
-      _onUserLoggedIn(auth.currentUser!.id);
-    }
-
-    // Detected a logout transition → clear session data
-    if (!isLoggedIn && _wasLoggedIn) {
-      _onUserLoggedOut();
-    }
-
-    _wasLoggedIn = isLoggedIn;
-  }
-
-  Future<void> _onUserLoggedIn(String userId) async {
-    await Future.wait([
-      context.read<CartProvider>().loadForUser(userId),
-      context.read<WishlistProvider>().loadForUser(userId),
-    ]);
-  }
-
-  void _onUserLoggedOut() {
-    context.read<CartProvider>().clearForSession();
-    context.read<WishlistProvider>().clearForSession();
-  }
-
-  void _goToRegister() => setState(() {
-        _authScreen = _AuthScreen.register;
-        _showRegisterSuccess = false;
-      });
-
-  void _goToLogin({bool registrationSuccess = false}) => setState(() {
-        _authScreen = _AuthScreen.login;
-        _showRegisterSuccess = registrationSuccess;
-      });
+  String? _lastUserId;
+  // Show onboarding whenever the user is not logged in
+  bool _showOnboarding = true;
 
   @override
   Widget build(BuildContext context) {
-    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+    final authAsync = ref.watch(authProvider);
 
-    if (isLoggedIn) return const RootNavigator();
+    return authAsync.when(
+      // Loading SharedPreferences on cold start
+      loading: () => const Scaffold(
+        backgroundColor: Color(0xFF000000),
+        body: Center(
+          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+        ),
+      ),
 
+      error: (_, __) => _buildLoggedOutScreen(),
+
+      data: (authState) {
+        if (authState.isLoggedIn) {
+          final userId = authState.currentUser!.id;
+          if (_lastUserId != userId) {
+            _lastUserId = userId;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              ref.read(cartProvider.notifier).loadForUser(userId);
+              ref.read(wishlistProvider.notifier).loadForUser(userId);
+            });
+          }
+          return const RootNavigator();
+        }
+
+        // Just logged out — clear session data and reset onboarding
+        if (_lastUserId != null) {
+          _lastUserId = null;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            ref.read(cartProvider.notifier).clearForSession();
+            ref.read(wishlistProvider.notifier).clearForSession();
+            // Show onboarding again on next logout
+            setState(() => _showOnboarding = true);
+          });
+        }
+
+        return _buildLoggedOutScreen();
+      },
+    );
+  }
+
+  Widget _buildLoggedOutScreen() {
+    // Show onboarding first, then auth screens
+    if (_showOnboarding) {
+      return OnboardingScreen(
+        key: const ValueKey('onboarding'),
+        onDone: () => setState(() => _showOnboarding = false),
+      );
+    }
+    return _buildAuthScreens();
+  }
+
+  Widget _buildAuthScreens() {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),
-      child: _authScreen == _AuthScreen.login
+      child: _screen == _AuthScreen.login
           ? LoginScreen(
               key: const ValueKey('login'),
               showRegistrationSuccess: _showRegisterSuccess,
-              onGoToRegister: _goToRegister,
+              onGoToRegister: () => setState(() {
+                _screen = _AuthScreen.register;
+                _showRegisterSuccess = false;
+              }),
             )
           : RegisterScreen(
               key: const ValueKey('register'),
-              onGoToLogin: _goToLogin,
+              onGoToLogin: ({bool registrationSuccess = false}) => setState(() {
+                _screen = _AuthScreen.login;
+                _showRegisterSuccess = registrationSuccess;
+              }),
             ),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-/// Main app shell — only shown when logged in.
+/// RootNavigator — main app shell with bottom nav.
 // ─────────────────────────────────────────────────────────────────────────────
 class RootNavigator extends StatefulWidget {
   const RootNavigator({super.key});
@@ -206,13 +168,10 @@ class _RootNavigatorState extends State<RootNavigator> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.black,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: BottomNavBar(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: (i) => setState(() => _currentIndex = i),
       ),
     );
   }
