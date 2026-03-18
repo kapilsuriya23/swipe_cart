@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/swipe_card_stack.dart';
 
+// Label map for section IDs → readable names
+
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -15,6 +17,8 @@ class HomeScreen extends ConsumerWidget {
         child: Column(
           children: [
             _buildHeader(ref),
+            // Active category filter chip
+            // if (selectedSection != null) _buildFilterChip(ref, selectedSection),
             const SizedBox(height: 8),
             const Expanded(child: _SwipeArea()),
             const SizedBox(height: 12),
@@ -25,8 +29,6 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildHeader(WidgetRef ref) {
-    // Use derived providers — only rebuilds the badge, not the whole header
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Row(
@@ -111,7 +113,6 @@ class _Hint extends StatelessWidget {
         const SizedBox(width: 4),
         Text(label,
             style: GoogleFonts.dmMono(
-                // ignore: deprecated_member_use
                 color: color.withValues(alpha: 0.8),
                 fontSize: 10,
                 letterSpacing: 1)),

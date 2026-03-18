@@ -8,6 +8,10 @@ class Product {
   final String category;
   final String brand;
 
+  /// Top-level section for category filtering.
+  /// Values: 'mens' | 'womens' | 'boys' | 'girls' | 'footwear' | 'accessories'
+  final String section;
+
   const Product({
     required this.id,
     required this.name,
@@ -16,6 +20,7 @@ class Product {
     required this.description,
     required this.category,
     required this.brand,
+    this.section = 'mens',
   });
 
   @override
@@ -35,6 +40,7 @@ class Product {
         'description': description,
         'category': category,
         'brand': brand,
+        'section': section,
       };
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
@@ -45,6 +51,7 @@ class Product {
         description: json['description'] as String,
         category: json['category'] as String,
         brand: json['brand'] as String,
+        section: (json['section'] as String?) ?? 'mens',
       );
 }
 
@@ -54,8 +61,6 @@ class CartItem {
   int quantity;
 
   CartItem({required this.product, this.quantity = 1});
-
-  // ── JSON serialization ────────────────────────────────────────────────────
 
   Map<String, dynamic> toJson() => {
         'product': product.toJson(),

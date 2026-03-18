@@ -7,6 +7,7 @@ import 'riverpod/auth_notifier.dart';
 import 'riverpod/cart_notifier.dart';
 import 'riverpod/wishlist_notifier.dart';
 import 'screens/home_screen.dart';
+import 'screens/category_screen.dart';
 import 'screens/wishlist_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/profile_screen.dart';
@@ -154,15 +155,24 @@ class RootNavigator extends StatefulWidget {
   State<RootNavigator> createState() => _RootNavigatorState();
 }
 
-class _RootNavigatorState extends State<RootNavigator> {
+class _RootNavigatorState extends State<RootNavigator>
+    implements RootNavigatorAccess {
   int _currentIndex = 0;
 
   final List<Widget> _screens = const [
     HomeScreen(),
+    CategoryScreen(),
     WishlistScreen(),
     CartScreen(),
     ProfileScreen(),
   ];
+
+  /// Called by CategoryScreen after it sets the product filter.
+  /// Switches the bottom nav to the Home tab (index 0).
+  @override
+  void switchToHome() {
+    setState(() => _currentIndex = 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -175,4 +185,12 @@ class _RootNavigatorState extends State<RootNavigator> {
       ),
     );
   }
+}
+
+// ── Shared interface ──────────────────────────────────────────────────────────
+/// Used by CategoryScreen to switch the bottom nav to Home tab.
+/// _RootNavigatorState implements this; CategoryScreen finds it via
+/// findAncestorStateOfType<RootNavigatorAccess>().
+abstract class RootNavigatorAccess {
+  void switchToHome();
 }

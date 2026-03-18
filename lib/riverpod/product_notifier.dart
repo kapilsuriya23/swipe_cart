@@ -8,7 +8,14 @@ class ProductState {
   final List<Product> currentBatch;
   final int batchIndex;
 
-  const ProductState({required this.currentBatch, required this.batchIndex});
+  /// null = show all products (default home), non-null = filtered by section
+  final String? selectedSection;
+
+  const ProductState({
+    required this.currentBatch,
+    required this.batchIndex,
+    this.selectedSection,
+  });
 }
 
 // ── Notifier ──────────────────────────────────────────────────────────────────
@@ -17,31 +24,68 @@ class ProductNotifier extends Notifier<ProductState> {
   static const _batchSize = 4;
   final List<Product> _all = List.from(dummyProducts);
 
+  /// Returns the filtered pool based on the selected section.
+  List<Product> _pool(String? section) =>
+      section == null ? _all : _all.where((p) => p.section == section).toList();
+
   @override
   ProductState build() {
-    final batch = _all.sublist(0, _batchSize.clamp(0, _all.length));
+    final pool = _pool(null);
+    final batch = pool.sublist(0, _batchSize.clamp(0, pool.length));
     return ProductState(currentBatch: batch, batchIndex: batch.length);
   }
 
-  void loadNextBatch() {
-    var idx = state.batchIndex;
-    if (idx >= _all.length) idx = 0; // loop back
-    final end = (idx + _batchSize).clamp(0, _all.length);
+  /// Called from the category screen — filters all products by section
+  /// and resets the batch to the first 4 from that section.
+  void filterBySection(String section) {
+    final pool = _pool(section);
+    final end = _batchSize.clamp(0, pool.length);
     state = ProductState(
-        currentBatch: List.from(_all.sublist(idx, end)), batchIndex: end);
+      currentBatch: List.from(pool.sublist(0, end)),
+      batchIndex: end,
+      selectedSection: section,
+    );
+  }
+
+  /// Clear the filter — go back to all products.
+  void clearFilter() {
+    final pool = _pool(null);
+    final end = _batchSize.clamp(0, pool.length);
+    state = ProductState(
+      currentBatch: List.from(pool.sublist(0, end)),
+      batchIndex: end,
+      selectedSection: null,
+    );
+  }
+
+  void loadNextBatch() {
+    final pool = _pool(state.selectedSection);
+    var idx = state.batchIndex;
+    if (idx >= pool.length) idx = 0;
+    final end = (idx + _batchSize).clamp(0, pool.length);
+    state = ProductState(
+      currentBatch: List.from(pool.sublist(idx, end)),
+      batchIndex: end,
+      selectedSection: state.selectedSection,
+    );
   }
 
   void removeCardAtIndex(int index) {
     final updated = List<Product>.from(state.currentBatch);
     if (index >= 0 && index < updated.length) {
       updated.removeAt(index);
-      state = ProductState(currentBatch: updated, batchIndex: state.batchIndex);
+      state = ProductState(
+        currentBatch: updated,
+        batchIndex: state.batchIndex,
+        selectedSection: state.selectedSection,
+      );
     }
   }
 
   List<Product> get currentBatch => state.currentBatch;
   Product? get topCard =>
       state.currentBatch.isNotEmpty ? state.currentBatch.first : null;
+  String? get selectedSection => state.selectedSection;
 }
 
 // ── Provider ──────────────────────────────────────────────────────────────────

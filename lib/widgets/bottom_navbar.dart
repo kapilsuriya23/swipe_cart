@@ -5,7 +5,7 @@ import '../core/theme/app_theme.dart';
 import '../riverpod/cart_notifier.dart';
 import '../riverpod/wishlist_notifier.dart';
 
-/// Custom bottom navigation bar with badges.
+/// Custom bottom navigation bar — 5 tabs including Categories.
 class BottomNavBar extends ConsumerWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -40,27 +40,34 @@ class BottomNavBar extends ConsumerWidget {
                 onTap: () => onTap(0),
               ),
               _NavItem(
+                icon: Icons.grid_view_outlined,
+                activeIcon: Icons.grid_view,
+                label: 'Categories',
+                isActive: currentIndex == 1,
+                onTap: () => onTap(1),
+              ),
+              _NavItem(
                 icon: Icons.favorite_border,
                 activeIcon: Icons.favorite,
                 label: 'Wishlist',
-                isActive: currentIndex == 1,
+                isActive: currentIndex == 2,
                 badge: wishlistCount > 0 ? wishlistCount : null,
-                onTap: () => onTap(1),
+                onTap: () => onTap(2),
               ),
               _NavItem(
                 icon: Icons.shopping_bag_outlined,
                 activeIcon: Icons.shopping_bag,
                 label: 'Cart',
-                isActive: currentIndex == 2,
+                isActive: currentIndex == 3,
                 badge: cartCount > 0 ? cartCount : null,
-                onTap: () => onTap(2),
+                onTap: () => onTap(3),
               ),
               _NavItem(
                 icon: Icons.person_outline,
                 activeIcon: Icons.person,
                 label: 'Profile',
-                isActive: currentIndex == 3,
-                onTap: () => onTap(3),
+                isActive: currentIndex == 4,
+                onTap: () => onTap(4),
               ),
             ],
           ),
@@ -102,7 +109,7 @@ class _NavItem extends StatelessWidget {
                 Icon(
                   isActive ? activeIcon : icon,
                   color: isActive ? AppTheme.white : AppTheme.grey,
-                  size: 24,
+                  size: 22,
                 ),
                 if (badge != null)
                   Positioned(
@@ -129,12 +136,12 @@ class _NavItem extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               label,
               style: GoogleFonts.dmSans(
                 color: isActive ? AppTheme.white : AppTheme.grey,
-                fontSize: 10,
+                fontSize: 9,
                 fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
               ),
             ),
