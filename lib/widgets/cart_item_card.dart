@@ -63,7 +63,7 @@ class CartItemCard extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        Text('\$${product.price.toStringAsFixed(2)}',
+                        Text('₹${product.price.toStringAsFixed(0)}',
                             style: GoogleFonts.dmSans(
                                 color: AppTheme.white,
                                 fontSize: 16,

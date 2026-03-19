@@ -168,7 +168,7 @@ class _OrderCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '\$${(item.product.price * item.quantity).toStringAsFixed(2)}',
+                      '₹${(item.product.price * item.quantity).toStringAsFixed(0)}',
                       style: GoogleFonts.dmSans(
                           color: AppTheme.white,
                           fontSize: 13,
@@ -190,7 +190,7 @@ class _OrderCard extends StatelessWidget {
                     '${order.itemCount} item${order.itemCount == 1 ? '' : 's'}',
                     style:
                         GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13)),
-                Text('Total  \$${order.total.toStringAsFixed(2)}',
+                Text('Total  ₹${order.total.toStringAsFixed(0)}',
                     style: GoogleFonts.dmSans(
                         color: AppTheme.white,
                         fontSize: 14,

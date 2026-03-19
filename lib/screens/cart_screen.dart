@@ -11,9 +11,9 @@ class CartScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cartItems  = ref.watch(cartProvider);
+    final cartItems = ref.watch(cartProvider);
     final totalPrice = ref.watch(cartTotalPriceProvider);
-    final itemCount  = ref.watch(cartItemCountProvider);
+    final itemCount = ref.watch(cartItemCountProvider);
 
     return Scaffold(
       backgroundColor: AppTheme.black,
@@ -28,7 +28,8 @@ class CartScreen extends ConsumerWidget {
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: cartItems.length,
-                      itemBuilder: (_, i) => CartItemCard(cartItem: cartItems[i]),
+                      itemBuilder: (_, i) =>
+                          CartItemCard(cartItem: cartItems[i]),
                     ),
             ),
             if (cartItems.isNotEmpty) _buildCheckout(context, ref, totalPrice),
@@ -48,9 +49,12 @@ class CartScreen extends ConsumerWidget {
             children: [
               Text('Cart',
                   style: GoogleFonts.dmSans(
-                      color: AppTheme.white, fontSize: 28, fontWeight: FontWeight.w700)),
+                      color: AppTheme.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700)),
               Text('$count ${count == 1 ? 'item' : 'items'}',
-                  style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13)),
+                  style:
+                      GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 13)),
             ],
           ),
           const Spacer(),
@@ -59,7 +63,9 @@ class CartScreen extends ConsumerWidget {
               onTap: () => _confirmClear(context, ref),
               child: Text('Clear',
                   style: GoogleFonts.dmSans(
-                      color: AppTheme.grey, fontSize: 13, decoration: TextDecoration.underline)),
+                      color: AppTheme.grey,
+                      fontSize: 13,
+                      decoration: TextDecoration.underline)),
             ),
         ],
       ),
@@ -67,7 +73,7 @@ class CartScreen extends ConsumerWidget {
   }
 
   Widget _buildCheckout(BuildContext context, WidgetRef ref, double total) {
-    final shipping = total > 100 ? 0.0 : 9.99;
+    final shipping = total > 999 ? 0.0 : 99.0;
     final grandTotal = total + shipping;
 
     return Container(
@@ -78,18 +84,19 @@ class CartScreen extends ConsumerWidget {
       ),
       child: Column(
         children: [
-          _priceRow('Subtotal', '\$${total.toStringAsFixed(2)}', AppTheme.white),
+          _priceRow('Subtotal', '₹${total.toStringAsFixed(0)}', AppTheme.white),
           const SizedBox(height: 8),
           _priceRow(
             'Shipping',
-            total > 100 ? 'FREE' : '\$9.99',
+            total > 999 ? 'FREE' : '₹99',
             total > 100 ? AppTheme.cartColor : AppTheme.white,
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(color: AppTheme.cardBorder),
           ),
-          _priceRow('Total', '\$${grandTotal.toStringAsFixed(2)}', AppTheme.white,
+          _priceRow(
+              'Total', '₹${grandTotal.toStringAsFixed(0)}', AppTheme.white,
               large: true),
           const SizedBox(height: 16),
           SizedBox(
@@ -103,11 +110,14 @@ class CartScreen extends ConsumerWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
               child: Text('Checkout',
                   style: GoogleFonts.dmSans(
-                      fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.black)),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.black)),
             ),
           ),
         ],
@@ -115,7 +125,8 @@ class CartScreen extends ConsumerWidget {
     );
   }
 
-  Widget _priceRow(String label, String value, Color valueColor, {bool large = false}) {
+  Widget _priceRow(String label, String value, Color valueColor,
+      {bool large = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -142,7 +153,9 @@ class CartScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Text('Your cart is empty',
               style: GoogleFonts.dmSans(
-                  color: AppTheme.white, fontSize: 20, fontWeight: FontWeight.w700)),
+                  color: AppTheme.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text('Swipe up to add products',
               style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 14)),
@@ -158,22 +171,25 @@ class CartScreen extends ConsumerWidget {
         backgroundColor: AppTheme.darkGrey,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Clear Cart?',
-            style: GoogleFonts.dmSans(color: AppTheme.white, fontWeight: FontWeight.w700)),
+            style: GoogleFonts.dmSans(
+                color: AppTheme.white, fontWeight: FontWeight.w700)),
         content: Text('Remove all items from cart?',
             style: GoogleFonts.dmSans(color: AppTheme.grey)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: GoogleFonts.dmSans(color: AppTheme.grey))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel',
+                  style: GoogleFonts.dmSans(color: AppTheme.grey))),
           TextButton(
             onPressed: () async {
               await ref.read(cartProvider.notifier).clearCart();
               if (ctx.mounted) Navigator.pop(ctx);
             },
-            child: Text('Clear', style: GoogleFonts.dmSans(color: AppTheme.wishlistColor)),
+            child: Text('Clear',
+                style: GoogleFonts.dmSans(color: AppTheme.wishlistColor)),
           ),
         ],
       ),
     );
   }
-
 }

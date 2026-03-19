@@ -31,8 +31,7 @@ class ProductCard extends StatelessWidget {
         border: Border.all(color: AppTheme.cardBorder, width: 1),
         boxShadow: [
           BoxShadow(
-            // ignore: deprecated_member_use
-            color: Colors.black.withOpacity(0.5),
+            color: Colors.black.withValues(alpha: 0.5),
             blurRadius: compact ? 10 : 20,
             offset: const Offset(0, 6),
           ),
@@ -46,19 +45,6 @@ class ProductCard extends StatelessWidget {
             _buildImage(),
             _buildGradientOverlay(),
             compact ? _buildCompactInfo() : _buildFullInfo(),
-            // Swipe overlays
-            // if (swipeProgress > 0.12)
-            //   _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
-            //       Alignment.topLeft, swipeProgress.abs()),
-            // if (swipeProgress < -0.12)
-            //   _buildSwipeLabel('WISHLIST ❤️', AppTheme.wishlistColor,
-            //       Alignment.topRight, swipeProgress.abs()),
-            // if (verticalProgress < -0.12)
-            //   _buildSwipeLabel('CART 🛒', AppTheme.cartColor,
-            //       Alignment.topCenter, verticalProgress.abs()),
-            // if (verticalProgress > 0.12)
-            //   _buildSwipeLabel('REFRESH 🔄', AppTheme.white,
-            //       Alignment.bottomCenter, verticalProgress.abs()),
           ],
         ),
       ),
@@ -99,10 +85,8 @@ class ProductCard extends StatelessWidget {
             begin: Alignment.bottomCenter,
             end: Alignment.topCenter,
             colors: [
-              // ignore: deprecated_member_use
-              Colors.black.withOpacity(0.95),
-              // ignore: deprecated_member_use
-              Colors.black.withOpacity(0.55),
+              Colors.black.withValues(alpha: 0.95),
+              Colors.black.withValues(alpha: 0.55),
               Colors.transparent,
             ],
           ),
@@ -136,7 +120,7 @@ class ProductCard extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              '\$${product.price.toStringAsFixed(2)}',
+              '₹${product.price.toStringAsFixed(0)}',
               style: GoogleFonts.dmSans(
                 color: AppTheme.white,
                 fontSize: 14,
@@ -165,11 +149,10 @@ class ProductCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                // ignore: deprecated_member_use
-                color: AppTheme.white.withOpacity(0.15),
+                color: AppTheme.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(20),
-                // ignore: deprecated_member_use
-                border: Border.all(color: AppTheme.white.withOpacity(0.3)),
+                border:
+                    Border.all(color: AppTheme.white.withValues(alpha: 0.3)),
               ),
               child: Text(
                 product.brand.toUpperCase(),
@@ -197,7 +180,7 @@ class ProductCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '\$${product.price.toStringAsFixed(2)}',
+              '₹${product.price.toStringAsFixed(0)}',
               style: GoogleFonts.dmSans(
                 color: AppTheme.white,
                 fontSize: 26,
@@ -209,37 +192,4 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
-
-//   Widget _buildSwipeLabel(
-//       String text, Color color, Alignment alignment, double opacity) {
-//     return Positioned.fill(
-//       child: Padding(
-//         padding: const EdgeInsets.all(8),
-//         child: Align(
-//           alignment: alignment,
-//           child: Opacity(
-//             opacity: opacity.clamp(0.0, 1.0),
-//             child: Container(
-//               padding: EdgeInsets.symmetric(
-//                   horizontal: compact ? 8 : 12, vertical: compact ? 4 : 8),
-//               decoration: BoxDecoration(
-//                 border: Border.all(color: color, width: 2),
-//                 borderRadius: BorderRadius.circular(8),
-//                 color: color.withOpacity(0.15),
-//               ),
-//               child: Text(
-//                 text,
-//                 style: GoogleFonts.dmSans(
-//                   color: color,
-//                   fontSize: compact ? 10 : 14,
-//                   fontWeight: FontWeight.w800,
-//                   letterSpacing: 1,
-//                 ),
-//               ),
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
 }

@@ -210,7 +210,7 @@ class CheckoutSummaryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cartItems = ref.watch(cartProvider);
     final subtotal = ref.watch(cartTotalPriceProvider);
-    final shipping = subtotal > 100 ? 0.0 : 9.99;
+    final shipping = subtotal > 999 ? 0.0 : 99.0;
     final grandTotal = subtotal + shipping;
 
     return Scaffold(
@@ -273,11 +273,11 @@ class CheckoutSummaryScreen extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
-                      _PriceRow('Subtotal', '\$${subtotal.toStringAsFixed(2)}'),
+                      _PriceRow('Subtotal', '₹${subtotal.toStringAsFixed(0)}'),
                       const SizedBox(height: 8),
                       _PriceRow(
                         'Shipping',
-                        subtotal > 100 ? 'FREE' : '\$9.99',
+                        subtotal > 999 ? 'FREE' : '₹99',
                         valueColor: subtotal > 100
                             ? AppTheme.cartColor
                             : AppTheme.white,
@@ -288,7 +288,7 @@ class CheckoutSummaryScreen extends ConsumerWidget {
                       ),
                       _PriceRow(
                         'Grand Total',
-                        '\$${grandTotal.toStringAsFixed(2)}',
+                        '₹${grandTotal.toStringAsFixed(0)}',
                         bold: true,
                       ),
                     ],
@@ -364,7 +364,7 @@ class _SummaryItem extends StatelessWidget {
               ],
             ),
           ),
-          Text('\$${(p.price * cartItem.quantity).toStringAsFixed(2)}',
+          Text('₹${(p.price * cartItem.quantity).toStringAsFixed(0)}',
               style: GoogleFonts.dmSans(
                   color: AppTheme.white,
                   fontSize: 13,
@@ -470,7 +470,7 @@ class _CheckoutPaymentScreenState extends ConsumerState<CheckoutPaymentScreen> {
                       Text('Amount to Pay',
                           style: GoogleFonts.dmSans(
                               color: AppTheme.grey, fontSize: 14)),
-                      Text('\$${widget.grandTotal.toStringAsFixed(2)}',
+                      Text('₹${widget.grandTotal.toStringAsFixed(0)}',
                           style: GoogleFonts.dmSans(
                               color: AppTheme.white,
                               fontSize: 20,

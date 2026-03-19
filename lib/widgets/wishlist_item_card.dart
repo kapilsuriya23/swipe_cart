@@ -67,7 +67,7 @@ class WishlistItemCard extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
-                  Text('\$${product.price.toStringAsFixed(2)}',
+                  Text('₹${product.price.toStringAsFixed(0)}',
                       style: GoogleFonts.dmSans(
                           color: AppTheme.white,
                           fontSize: 15,

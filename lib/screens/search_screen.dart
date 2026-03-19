@@ -285,7 +285,7 @@ class _SearchResultCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text('\$${product.price.toStringAsFixed(2)}',
+                  Text('₹${product.price.toStringAsFixed(0)}',
                       style: GoogleFonts.dmSans(
                           color: AppTheme.white,
                           fontSize: 15,

@@ -287,7 +287,7 @@ class _ProductDetailSheetState extends ConsumerState<ProductDetailSheet> {
                           const SizedBox(height: 14),
 
                           // Price
-                          Text('\$${p.price.toStringAsFixed(2)}',
+                          Text('₹${p.price.toStringAsFixed(0)}',
                               style: GoogleFonts.dmSans(
                                   color: AppTheme.white,
                                   fontSize: 26,
