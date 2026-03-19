@@ -5,6 +5,7 @@ import '../riverpod/product_notifier.dart';
 import '../riverpod/wishlist_notifier.dart';
 import '../riverpod/cart_notifier.dart';
 import '../core/theme/app_theme.dart';
+import '../screens/product_detail_sheet.dart';
 import 'product_card.dart';
 
 enum SwipeDirection { left, right, up, down, none }
@@ -89,11 +90,24 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
   }
 
   /// Fill all 4 slots with fresh products from _pool.
-  void _fillAllSlots() {
-    _visibleIds.clear();
-    for (final c in _flyControllers) {
-      c.reset();
+  /// [advance] = true skips past all currently visible products first,
+  /// so swipe-down refresh always shows new cards.
+  void _fillAllSlots({bool advance = false}) {
+    // If advancing (refresh), move _poolIndex past every currently visible id
+    if (advance && _pool.isNotEmpty) {
+      // Find the furthest index in _pool that is currently visible
+      // and set _poolIndex just after it so the next products are fresh.
+      int ahead = _poolIndex;
+      for (int attempt = 0; attempt < _pool.length; attempt++) {
+        final candidate = _pool[ahead % _pool.length];
+        if (!_visibleIds.contains(candidate.id)) break;
+        ahead++;
+      }
+      _poolIndex = ahead % _pool.length;
     }
+
+    _visibleIds.clear();
+    for (final c in _flyControllers) c.reset();
 
     for (int i = 0; i < _slotCount; i++) {
       _slots[i] = null;
@@ -102,7 +116,6 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
       _flyAnims[i] = null;
     }
 
-    _poolIndex = 0;
     for (int i = 0; i < _slotCount; i++) {
       final p = _nextProduct();
       _slots[i] = p;
@@ -130,9 +143,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
 
   @override
   void dispose() {
-    for (final c in _flyControllers) {
-      c.dispose();
-    }
+    for (final c in _flyControllers) c.dispose();
     super.dispose();
   }
 
@@ -154,22 +165,18 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     final dy = _offsets[idx].dy;
 
     if (dx.abs() > dy.abs()) {
-      if (dx > _swipeThreshold) {
+      if (dx > _swipeThreshold)
         _flyOut(idx, SwipeDirection.right);
-      } else if (dx < -_swipeThreshold)
-        // ignore: curly_braces_in_flow_control_structures
+      else if (dx < -_swipeThreshold)
         _flyOut(idx, SwipeDirection.left);
       else
-        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     } else {
-      if (dy < -_swipeThreshold) {
+      if (dy < -_swipeThreshold)
         _flyOut(idx, SwipeDirection.up);
-      } else if (dy > _swipeThreshold)
-        // ignore: curly_braces_in_flow_control_structures
+      else if (dy > _swipeThreshold)
         _flyOut(idx, SwipeDirection.down);
       else
-        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     }
   }
@@ -238,8 +245,8 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
         cart.addToCart(product);
         break;
       case SwipeDirection.down:
-        // Refresh — refill all slots with new products
-        setState(() => _fillAllSlots());
+        // Refresh — advance past current cards and fill with new ones
+        setState(() => _fillAllSlots(advance: true));
         return;
       case SwipeDirection.none:
         return;
@@ -321,6 +328,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
           width: cardW,
           height: cardH,
           child: GestureDetector(
+            onLongPress: () => ProductDetailSheet.show(context, product),
             onPanStart: (d) => _onPanStart(idx, d),
             onPanUpdate: (d) => _onPanUpdate(idx, d),
             onPanEnd: (d) => _onPanEnd(idx, d),
@@ -357,7 +365,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
           const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () {
-              if (mounted) setState(() => _fillAllSlots());
+              if (mounted) setState(() => _fillAllSlots(advance: true));
             },
             child: const Text('Load More'),
           ),

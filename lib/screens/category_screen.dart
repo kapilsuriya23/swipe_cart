@@ -23,6 +23,8 @@ class _Category {
 
 const _categories = [
   _Category(
+      id: 'all', label: 'All', emoji: '🛍️', subtitle: 'Browse all products'),
+  _Category(
       id: 'mens',
       label: "Men's",
       emoji: '👔',
@@ -103,13 +105,14 @@ class CategoryScreen extends ConsumerWidget {
                   return _CategoryButton(
                     category: _categories[index],
                     onTap: () {
-                      // Filter products by this section
-                      ref
-                          .read(productProvider.notifier)
-                          .filterBySection(_categories[index].id);
-
-                      // Switch to Home tab (index 0)
-                      // We use the RootNavigator's index via a callback
+                      final cat = _categories[index];
+                      if (cat.id == 'all') {
+                        ref.read(productProvider.notifier).clearFilter();
+                      } else {
+                        ref
+                            .read(productProvider.notifier)
+                            .filterBySection(cat.id);
+                      }
                       _navigateToHome(context);
                     },
                   );

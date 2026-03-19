@@ -25,7 +25,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       gesture: '←  →',
       title: 'Swipe to Wishlist',
       desc: 'Swipe left or right on any card\nto save it to your wishlist.',
-      accentColor: Color.fromARGB(255, 244, 239, 240),
+      accentColor: Color.fromARGB(255, 255, 255, 255),
     ),
     _OnboardPage(
       gesture: '↑',
@@ -38,6 +38,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       title: 'Swipe Down to Refresh',
       desc: 'Swipe down to load\na fresh set of products.',
       accentColor: AppTheme.white,
+    ),
+    _OnboardPage(
+      gesture: '👆',
+      title: 'Long Press for Details',
+      desc:
+          'Hold any product card to see\nfull details, images & colours.\nSwipe down the popup to see other Products.',
+      accentColor: Color.fromARGB(255, 255, 255, 255),
     ),
   ];
 
