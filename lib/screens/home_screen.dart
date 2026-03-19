@@ -118,10 +118,6 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            'Tap ✕ to see all',
-            style: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 11),
-          ),
         ],
       ),
     );
@@ -140,6 +136,7 @@ class _SwipeArea extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _StatBadge extends StatelessWidget {
   final String icon;
   final int count;
@@ -169,6 +166,7 @@ class _StatBadge extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _Hint extends StatelessWidget {
   final String icon;
   final String label;
