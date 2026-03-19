@@ -13,74 +13,92 @@ class CartItemCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final product = cartItem.product;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppTheme.darkGrey,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: 80,
-              height: 96,
-              child: Image.network(product.imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                      color: AppTheme.lightGrey,
-                      child: const Icon(Icons.image_not_supported,
-                          color: AppTheme.grey))),
-            ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // ── Card body ───────────────────────────────────────────────
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppTheme.darkGrey,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.cardBorder),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(product.name,
-                    style: GoogleFonts.dmSans(
-                        color: AppTheme.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 4),
-                Text(product.category,
-                    style:
-                        GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 12)),
-                const SizedBox(height: 8),
-                Row(
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 80,
+                  height: 96,
+                  child: Image.network(product.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                          color: AppTheme.lightGrey,
+                          child: const Icon(Icons.image_not_supported,
+                              color: AppTheme.grey))),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('\$${product.price.toStringAsFixed(2)}',
+                    // Pad right so text doesn't go under the ✕ button
+                    Padding(
+                      padding: const EdgeInsets.only(right: 28),
+                      child: Text(product.name,
+                          style: GoogleFonts.dmSans(
+                              color: AppTheme.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(product.category,
                         style: GoogleFonts.dmSans(
-                            color: AppTheme.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700)),
-                    const Spacer(),
-                    _QuantitySelector(cartItem: cartItem),
+                            color: AppTheme.grey, fontSize: 12)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text('\$${product.price.toStringAsFixed(2)}',
+                            style: GoogleFonts.dmSans(
+                                color: AppTheme.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700)),
+                        const Spacer(),
+                        _QuantitySelector(cartItem: cartItem),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          GestureDetector(
+        ),
+
+        // ── ✕ close button — top-right corner ──────────────────────
+        Positioned(
+          top: 8,
+          right: 8,
+          child: GestureDetector(
             onTap: () async =>
                 ref.read(cartProvider.notifier).removeFromCart(product),
             child: Container(
-              padding: const EdgeInsets.all(8),
+              width: 26,
+              height: 26,
               decoration: BoxDecoration(
-                  color: AppTheme.lightGrey,
-                  borderRadius: BorderRadius.circular(8)),
-              child: const Icon(Icons.close, color: AppTheme.grey, size: 16),
+                color: AppTheme.lightGrey,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.cardBorder),
+              ),
+              child: const Icon(Icons.close, color: AppTheme.grey, size: 14),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
