@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 import '../riverpod/auth_notifier.dart';
 import 'orders_screen.dart';
+import 'address_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -101,7 +102,10 @@ class ProfileScreen extends ConsumerWidget {
                   _MenuItem(
                       icon: Icons.location_on_outlined,
                       label: 'Addresses',
-                      onTap: () => _showComingSoon(context)),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const AddressScreen()))),
                   _MenuItem(
                       icon: Icons.payment_outlined,
                       label: 'Payment Methods',
