@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 import '../riverpod/auth_notifier.dart';
+import 'orders_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -93,7 +94,10 @@ class ProfileScreen extends ConsumerWidget {
                   _MenuItem(
                       icon: Icons.shopping_bag_outlined,
                       label: 'My Orders',
-                      onTap: () => _showComingSoon(context)),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const OrdersScreen()))),
                   _MenuItem(
                       icon: Icons.location_on_outlined,
                       label: 'Addresses',

@@ -256,7 +256,7 @@ class _AuthField extends StatelessWidget {
       children: [
         Text(label,
             style: GoogleFonts.dmMono(
-                color: AppTheme.grey, fontSize: 11, letterSpacing: 1.5)),
+                color: AppTheme.grey, fontSize: 12, letterSpacing: 1.5)),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
@@ -271,7 +271,8 @@ class _AuthField extends StatelessWidget {
             style: GoogleFonts.dmSans(color: AppTheme.white, fontSize: 15),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 15),
+              hintStyle: GoogleFonts.dmSans(
+                  color: AppTheme.grey.withOpacity(0.5), fontSize: 15),
               prefixIcon: Icon(icon, color: AppTheme.grey, size: 20),
               suffixIcon: suffixIcon,
               border: InputBorder.none,

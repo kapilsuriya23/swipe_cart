@@ -15,6 +15,7 @@ import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'widgets/bottom_navbar.dart';
+import 'riverpod/orders_notifier.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -89,6 +90,7 @@ class _AuthGateState extends ConsumerState<AuthGate> {
               if (!mounted) return;
               ref.read(cartProvider.notifier).loadForUser(userId);
               ref.read(wishlistProvider.notifier).loadForUser(userId);
+              ref.read(ordersProvider.notifier).loadForUser(userId);
             });
           }
           return const RootNavigator();
@@ -101,6 +103,7 @@ class _AuthGateState extends ConsumerState<AuthGate> {
             if (!mounted) return;
             ref.read(cartProvider.notifier).clearForSession();
             ref.read(wishlistProvider.notifier).clearForSession();
+            ref.read(ordersProvider.notifier).clearForSession();
             // Show onboarding again on next logout
             setState(() => _showOnboarding = true);
           });

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../riverpod/cart_notifier.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/cart_item_card.dart';
+import '../riverpod/orders_notifier.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -178,6 +179,10 @@ class CartScreen extends ConsumerWidget {
                   style: GoogleFonts.dmSans(color: AppTheme.grey))),
           TextButton(
             onPressed: () async {
+              await ref.read(ordersProvider.notifier).placeOrder(
+                    cartItems: ref.read(cartProvider),
+                    total: ref.read(cartTotalPriceProvider),
+                  );
               await ref.read(cartProvider.notifier).clearCart();
               if (ctx.mounted) Navigator.pop(ctx);
             },
