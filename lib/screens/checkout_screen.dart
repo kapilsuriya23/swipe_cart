@@ -7,6 +7,8 @@ import '../models/product_model.dart';
 import '../riverpod/address_notifier.dart';
 import '../riverpod/cart_notifier.dart';
 import '../riverpod/orders_notifier.dart';
+import '../screens/orders_screen.dart';
+import '../main.dart' show RootNavigatorAccess;
 import 'address_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -437,11 +439,26 @@ class _CheckoutPaymentScreenState extends ConsumerState<CheckoutPaymentScreen> {
 
     if (!mounted) return;
 
+    // Capture the switchToHome function BEFORE navigating away
+    void Function()? switchHome;
+    context.visitAncestorElements((element) {
+      if (element is StatefulElement && element.state is RootNavigatorAccess) {
+        final access = element.state as RootNavigatorAccess;
+        switchHome = () => access.switchToHome();
+        return false;
+      }
+      return true;
+    });
+
     // Replace entire checkout stack with success screen
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => const CheckoutSuccessScreen()),
-      (route) => route.isFirst, // keep only the root (CartScreen)
+      MaterialPageRoute(
+        builder: (_) => CheckoutSuccessScreen(
+          onContinueShopping: () => switchHome?.call(),
+        ),
+      ),
+      (route) => route.isFirst,
     );
   }
 
@@ -689,7 +706,9 @@ class _PayField extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class CheckoutSuccessScreen extends StatelessWidget {
-  const CheckoutSuccessScreen({super.key});
+  final VoidCallback? onContinueShopping;
+
+  const CheckoutSuccessScreen({super.key, this.onContinueShopping});
 
   @override
   Widget build(BuildContext context) {
@@ -742,7 +761,12 @@ class CheckoutSuccessScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () {
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      onContinueShopping?.call();
+                    });
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.white,
                     padding: const EdgeInsets.symmetric(vertical: 17),
@@ -759,11 +783,19 @@ class CheckoutSuccessScreen extends StatelessWidget {
 
               const SizedBox(height: 16),
 
-              // View Orders
+              // View My Orders
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () {
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                      );
+                    });
+                  },
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppTheme.cardBorder),
                     padding: const EdgeInsets.symmetric(vertical: 17),

@@ -107,7 +107,9 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     }
 
     _visibleIds.clear();
-    for (final c in _flyControllers) c.reset();
+    for (final c in _flyControllers) {
+      c.reset();
+    }
 
     for (int i = 0; i < _slotCount; i++) {
       _slots[i] = null;
@@ -143,7 +145,9 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
 
   @override
   void dispose() {
-    for (final c in _flyControllers) c.dispose();
+    for (final c in _flyControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -165,18 +169,22 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     final dy = _offsets[idx].dy;
 
     if (dx.abs() > dy.abs()) {
-      if (dx > _swipeThreshold)
+      if (dx > _swipeThreshold) {
         _flyOut(idx, SwipeDirection.right);
-      else if (dx < -_swipeThreshold)
+      } else if (dx < -_swipeThreshold)
+        // ignore: curly_braces_in_flow_control_structures
         _flyOut(idx, SwipeDirection.left);
       else
+        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     } else {
-      if (dy < -_swipeThreshold)
+      if (dy < -_swipeThreshold) {
         _flyOut(idx, SwipeDirection.up);
-      else if (dy > _swipeThreshold)
+      } else if (dy > _swipeThreshold)
+        // ignore: curly_braces_in_flow_control_structures
         _flyOut(idx, SwipeDirection.down);
       else
+        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     }
   }
@@ -328,7 +336,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
           width: cardW,
           height: cardH,
           child: GestureDetector(
-            onLongPress: () => ProductDetailSheet.show(context, product),
+            onTap: () => ProductDetailSheet.show(context, product),
             onPanStart: (d) => _onPanStart(idx, d),
             onPanUpdate: (d) => _onPanUpdate(idx, d),
             onPanEnd: (d) => _onPanEnd(idx, d),
