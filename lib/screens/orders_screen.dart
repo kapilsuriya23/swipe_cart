@@ -139,7 +139,7 @@ class _OrderCard extends StatelessWidget {
                         width: 52,
                         height: 60,
                         child: Image.network(
-                          item.product.imageUrl,
+                          item.imageUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
                               color: AppTheme.lightGrey,
@@ -153,7 +153,7 @@ class _OrderCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(item.product.name,
+                          Text(item.name,
                               style: GoogleFonts.dmSans(
                                   color: AppTheme.white,
                                   fontSize: 13,
@@ -168,7 +168,7 @@ class _OrderCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '₹${(item.product.price * item.quantity).toStringAsFixed(0)}',
+                      '₹${(item.price * item.quantity).toStringAsFixed(0)}',
                       style: GoogleFonts.dmSans(
                           color: AppTheme.white,
                           fontSize: 13,

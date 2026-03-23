@@ -1,14 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/api_client.dart';
 import '../models/product_model.dart';
 import '../data/dummy_products.dart';
-
-// ── State ─────────────────────────────────────────────────────────────────────
 
 class ProductState {
   final List<Product> currentBatch;
   final int batchIndex;
-
-  /// null = show all products (default home), non-null = filtered by section
   final String? selectedSection;
 
   const ProductState({
@@ -18,43 +15,64 @@ class ProductState {
   });
 }
 
-// ── Notifier ──────────────────────────────────────────────────────────────────
-
 class ProductNotifier extends Notifier<ProductState> {
   static const _batchSize = 4;
-  final List<Product> _all = List.from(dummyProducts);
+  List<Product> _all = List<Product>.from(dummyProducts);
 
-  /// Returns the filtered pool based on the selected section.
-  List<Product> _pool(String? section) =>
-      section == null ? _all : _all.where((p) => p.section == section).toList();
+  List<Product> _pool(String? section) {
+    if (section == null) return _all;
+    return _all.where((p) => p.section == section).toList();
+  }
 
   @override
   ProductState build() {
+    _loadFromApi();
     final pool = _pool(null);
-    final batch = pool.sublist(0, _batchSize.clamp(0, pool.length));
-    return ProductState(currentBatch: batch, batchIndex: batch.length);
+    final end = _batchSize.clamp(0, pool.length);
+    return ProductState(
+      currentBatch: List<Product>.from(pool.sublist(0, end)),
+      batchIndex: end,
+    );
   }
 
-  /// Called from the category screen — filters all products by section
-  /// and resets the batch to the first 4 from that section.
+  Future<void> _loadFromApi() async {
+    try {
+      final data = await ApiClient.get('/products', auth: false);
+      final list = data['products'] as List<dynamic>? ?? [];
+      final products = list
+          .map((e) => Product.fromApiJson(e as Map<String, dynamic>))
+          .toList();
+
+      if (products.isNotEmpty) {
+        _all = products;
+        final section = state.selectedSection;
+        final pool = _pool(section);
+        final end = _batchSize.clamp(0, pool.length);
+        state = ProductState(
+          currentBatch: List<Product>.from(pool.sublist(0, end)),
+          batchIndex: end,
+          selectedSection: section,
+        );
+      }
+    } catch (_) {}
+  }
+
   void filterBySection(String section) {
     final pool = _pool(section);
     final end = _batchSize.clamp(0, pool.length);
     state = ProductState(
-      currentBatch: List.from(pool.sublist(0, end)),
+      currentBatch: List<Product>.from(pool.sublist(0, end)),
       batchIndex: end,
       selectedSection: section,
     );
   }
 
-  /// Clear the filter — go back to all products.
   void clearFilter() {
     final pool = _pool(null);
     final end = _batchSize.clamp(0, pool.length);
     state = ProductState(
-      currentBatch: List.from(pool.sublist(0, end)),
+      currentBatch: List<Product>.from(pool.sublist(0, end)),
       batchIndex: end,
-      selectedSection: null,
     );
   }
 
@@ -64,7 +82,7 @@ class ProductNotifier extends Notifier<ProductState> {
     if (idx >= pool.length) idx = 0;
     final end = (idx + _batchSize).clamp(0, pool.length);
     state = ProductState(
-      currentBatch: List.from(pool.sublist(idx, end)),
+      currentBatch: List<Product>.from(pool.sublist(idx, end)),
       batchIndex: end,
       selectedSection: state.selectedSection,
     );
@@ -82,16 +100,10 @@ class ProductNotifier extends Notifier<ProductState> {
     }
   }
 
+  List<Product> getAllProducts() => List<Product>.unmodifiable(_all);
   List<Product> get currentBatch => state.currentBatch;
-  Product? get topCard =>
-      state.currentBatch.isNotEmpty ? state.currentBatch.first : null;
   String? get selectedSection => state.selectedSection;
-
-  /// Returns the full product list — used by SwipeCardStack to build its own pool.
-  List<Product> getAllProducts() => List.unmodifiable(_all);
 }
-
-// ── Provider ──────────────────────────────────────────────────────────────────
 
 final productProvider = NotifierProvider<ProductNotifier, ProductState>(
   ProductNotifier.new,

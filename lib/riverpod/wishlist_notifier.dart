@@ -1,80 +1,62 @@
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../core/api_client.dart';
 import '../models/product_model.dart';
 
-// ── Notifier ──────────────────────────────────────────────────────────────────
-
 class WishlistNotifier extends Notifier<List<Product>> {
-  String? _userId;
-
   @override
   List<Product> build() => [];
 
-  String _key(String uid) => 'sr_wishlist_$uid';
-
-  // ── Load / clear per user ─────────────────────────────────────────────────
-
   Future<void> loadForUser(String userId) async {
-    _userId = userId;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key(userId));
-      if (raw != null) {
-        final list = jsonDecode(raw) as List<dynamic>;
-        state = list
-            .map((e) => Product.fromJson(e as Map<String, dynamic>))
-            .toList();
-        return;
-      }
-    } catch (_) {}
-    state = [];
+      final data = await ApiClient.get('/wishlist');
+      state = _parseProducts(data);
+    } catch (_) {
+      state = [];
+    }
   }
 
-  void clearForSession() {
-    _userId = null;
-    state = [];
-  }
-
-  Future<void> _save() async {
-    if (_userId == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final encoded = jsonEncode(state.map((p) => p.toJson()).toList());
-      await prefs.setString(_key(_userId!), encoded);
-    } catch (_) {}
-  }
-
-  // ── Public API ────────────────────────────────────────────────────────────
+  void clearForSession() => state = [];
 
   bool isInWishlist(Product product) => state.any((p) => p.id == product.id);
 
-  int get count => state.length;
-
   Future<void> addToWishlist(Product product) async {
-    if (isInWishlist(product)) return;
-    state = [...state, product];
-    await _save();
+    try {
+      final data = await ApiClient.post('/wishlist', {'productId': product.id});
+      state = _parseProducts(data);
+    } catch (_) {
+      if (!isInWishlist(product)) state = [...state, product];
+    }
   }
 
   Future<void> removeFromWishlist(Product product) async {
-    state = state.where((p) => p.id != product.id).toList();
-    await _save();
+    try {
+      final data = await ApiClient.delete('/wishlist/${product.id}');
+      state = _parseProducts(data);
+    } catch (_) {
+      state = state.where((p) => p.id != product.id).toList();
+    }
   }
 
   Future<void> clearWishlist() async {
+    try {
+      await ApiClient.delete('/wishlist');
+    } catch (_) {}
     state = [];
-    await _save();
+  }
+
+  List<Product> _parseProducts(Map<String, dynamic> data) {
+    final items = data['items'] as List<dynamic>? ?? [];
+    return items.map((e) {
+      final map = e as Map<String, dynamic>;
+      final productMap = map['product'] as Map<String, dynamic>? ?? map;
+      return Product.fromApiJson(productMap);
+    }).toList();
   }
 }
-
-// ── Provider ──────────────────────────────────────────────────────────────────
 
 final wishlistProvider = NotifierProvider<WishlistNotifier, List<Product>>(
   WishlistNotifier.new,
 );
 
-// Derived provider
-final wishlistCountProvider = Provider<int>((ref) {
-  return ref.watch(wishlistProvider).length;
-});
+final wishlistCountProvider =
+    Provider<int>((ref) => ref.watch(wishlistProvider).length);

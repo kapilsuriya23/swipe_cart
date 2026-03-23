@@ -1,129 +1,108 @@
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../core/api_client.dart';
 import '../models/product_model.dart';
 
-// ── Notifier ──────────────────────────────────────────────────────────────────
-
 class CartNotifier extends Notifier<List<CartItem>> {
-  String? _userId;
-
   @override
   List<CartItem> build() => [];
 
-  String _key(String uid) => 'sr_cart_$uid';
-
-  // ── Load / clear per user ─────────────────────────────────────────────────
-
   Future<void> loadForUser(String userId) async {
-    _userId = userId;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key(userId));
-      if (raw != null) {
-        final list = jsonDecode(raw) as List<dynamic>;
-        state = list
-            .map((e) => CartItem.fromJson(e as Map<String, dynamic>))
-            .toList();
-        return;
-      }
-    } catch (_) {}
-    state = [];
+      final data = await ApiClient.get('/cart');
+      state = _parseItems(data);
+    } catch (_) {
+      state = [];
+    }
   }
 
-  void clearForSession() {
-    _userId = null;
-    state = [];
-  }
-
-  Future<void> _save() async {
-    if (_userId == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final encoded = jsonEncode(state.map((i) => i.toJson()).toList());
-      await prefs.setString(_key(_userId!), encoded);
-    } catch (_) {}
-  }
-
-  // ── Public API ────────────────────────────────────────────────────────────
+  void clearForSession() => state = [];
 
   bool isInCart(Product product) =>
       state.any((item) => item.product.id == product.id);
 
-  int get itemCount => state.length;
-
-  double get totalPrice =>
-      state.fold(0.0, (sum, item) => sum + item.product.price * item.quantity);
-
   Future<void> addToCart(Product product) async {
-    final idx = state.indexWhere((item) => item.product.id == product.id);
-    if (idx != -1) {
-      state = [
-        for (int i = 0; i < state.length; i++)
-          if (i == idx)
-            CartItem(product: state[i].product, quantity: state[i].quantity + 1)
-          else
-            state[i],
-      ];
-    } else {
-      state = [...state, CartItem(product: product)];
+    try {
+      final data = await ApiClient.post(
+          '/cart', {'productId': product.id, 'quantity': 1});
+      state = _parseItems(data);
+    } catch (_) {
+      final idx = state.indexWhere((i) => i.product.id == product.id);
+      if (idx != -1) {
+        final updated = List<CartItem>.from(state);
+        updated[idx] = CartItem(
+            product: state[idx].product, quantity: state[idx].quantity + 1);
+        state = updated;
+      } else {
+        state = [...state, CartItem(product: product)];
+      }
     }
-    await _save();
   }
 
   Future<void> removeFromCart(Product product) async {
-    state = state.where((item) => item.product.id != product.id).toList();
-    await _save();
+    try {
+      final data = await ApiClient.delete('/cart/${product.id}');
+      state = _parseItems(data);
+    } catch (_) {
+      state = state.where((i) => i.product.id != product.id).toList();
+    }
   }
 
   Future<void> incrementQuantity(Product product) async {
-    state = [
-      for (final item in state)
-        if (item.product.id == product.id)
-          CartItem(product: item.product, quantity: item.quantity + 1)
-        else
-          item,
-    ];
-    await _save();
+    final idx = state.indexWhere((i) => i.product.id == product.id);
+    if (idx == -1) return;
+    final newQty = state[idx].quantity + 1;
+    try {
+      final data =
+          await ApiClient.put('/cart/${product.id}', {'quantity': newQty});
+      state = _parseItems(data);
+    } catch (_) {
+      final updated = List<CartItem>.from(state);
+      updated[idx] = CartItem(product: state[idx].product, quantity: newQty);
+      state = updated;
+    }
   }
 
   Future<void> decrementQuantity(Product product) async {
-    final idx = state.indexWhere((item) => item.product.id == product.id);
+    final idx = state.indexWhere((i) => i.product.id == product.id);
     if (idx == -1) return;
     if (state[idx].quantity > 1) {
-      state = [
-        for (int i = 0; i < state.length; i++)
-          if (i == idx)
-            CartItem(product: state[i].product, quantity: state[i].quantity - 1)
-          else
-            state[i],
-      ];
+      final newQty = state[idx].quantity - 1;
+      try {
+        final data =
+            await ApiClient.put('/cart/${product.id}', {'quantity': newQty});
+        state = _parseItems(data);
+      } catch (_) {
+        final updated = List<CartItem>.from(state);
+        updated[idx] = CartItem(product: state[idx].product, quantity: newQty);
+        state = updated;
+      }
     } else {
-      state = state.where((item) => item.product.id != product.id).toList();
+      await removeFromCart(product);
     }
-    await _save();
   }
 
   Future<void> clearCart() async {
+    try {
+      await ApiClient.delete('/cart');
+    } catch (_) {}
     state = [];
-    await _save();
+  }
+
+  List<CartItem> _parseItems(Map<String, dynamic> data) {
+    final items = data['items'] as List<dynamic>? ?? [];
+    return items
+        .map((e) => CartItem.fromApiJson(e as Map<String, dynamic>))
+        .toList();
   }
 }
-
-// ── Provider ──────────────────────────────────────────────────────────────────
 
 final cartProvider = NotifierProvider<CartNotifier, List<CartItem>>(
   CartNotifier.new,
 );
 
-// Derived providers for convenience
-final cartItemCountProvider = Provider<int>((ref) {
-  return ref.watch(cartProvider).length;
-});
+final cartItemCountProvider =
+    Provider<int>((ref) => ref.watch(cartProvider).length);
 
-final cartTotalPriceProvider = Provider<double>((ref) {
-  return ref.watch(cartProvider).fold(
-        0.0,
-        (sum, item) => sum + item.product.price * item.quantity,
-      );
-});
+final cartTotalPriceProvider = Provider<double>((ref) => ref
+    .watch(cartProvider)
+    .fold(0.0, (sum, item) => sum + item.product.price * item.quantity));

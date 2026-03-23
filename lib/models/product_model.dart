@@ -2,13 +2,13 @@ class Product {
   final String id;
   final String name;
   final double price;
-  final String imageUrl; // primary image (kept for compatibility)
-  final List<String> images; // all angle images (includes imageUrl as first)
+  final String imageUrl;
+  final List<String> images;
   final String description;
   final String category;
   final String brand;
   final String section;
-  final List<String> colors; // available color names e.g. ['Black','White']
+  final List<String> colors;
 
   const Product({
     required this.id,
@@ -23,7 +23,6 @@ class Product {
     this.colors = const ['Black'],
   }) : images = images ?? const [];
 
-  /// All images to show: images list if provided, else fall back to imageUrl.
   List<String> get allImages => images.isNotEmpty ? images : [imageUrl];
 
   @override
@@ -46,23 +45,40 @@ class Product {
         'colors': colors,
       };
 
-  factory Product.fromJson(Map<String, dynamic> json) => Product(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        price: (json['price'] as num).toDouble(),
-        imageUrl: json['imageUrl'] as String,
-        images: (json['images'] as List<dynamic>?)
-                ?.map((e) => e as String)
-                .toList() ??
-            [],
-        description: json['description'] as String,
-        category: json['category'] as String,
-        brand: json['brand'] as String,
-        section: (json['section'] as String?) ?? 'mens',
-        colors: (json['colors'] as List<dynamic>?)
-                ?.map((e) => e as String)
-                .toList() ??
-            ['Black'],
+  /// From local dummy data (camelCase)
+  factory Product.fromJson(Map<String, dynamic> j) => Product(
+        id: j['id'].toString(),
+        name: j['name'] as String,
+        price: (j['price'] as num).toDouble(),
+        imageUrl: j['imageUrl'] as String,
+        images:
+            (j['images'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+                [],
+        description: j['description'] as String,
+        category: j['category'] as String,
+        brand: j['brand'] as String,
+        section: (j['section'] as String?) ?? 'mens',
+        colors:
+            (j['colors'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+                ['Black'],
+      );
+
+  /// From API response (snake_case fields from PostgreSQL)
+  factory Product.fromApiJson(Map<String, dynamic> j) => Product(
+        id: j['id'].toString(),
+        name: j['name'] as String,
+        price: (j['price'] as num).toDouble(),
+        imageUrl: (j['image_url'] ?? j['imageUrl']) as String,
+        images:
+            (j['images'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+                [],
+        description: j['description'] as String,
+        category: j['category'] as String,
+        brand: j['brand'] as String,
+        section: (j['section'] as String?) ?? 'mens',
+        colors:
+            (j['colors'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+                ['Black'],
       );
 }
 
@@ -77,8 +93,14 @@ class CartItem {
         'quantity': quantity,
       };
 
-  factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
-        product: Product.fromJson(json['product'] as Map<String, dynamic>),
-        quantity: json['quantity'] as int,
+  factory CartItem.fromJson(Map<String, dynamic> j) => CartItem(
+        product: Product.fromJson(j['product'] as Map<String, dynamic>),
+        quantity: j['quantity'] as int,
+      );
+
+  /// From API cart response — { id, quantity, product: { ... } }
+  factory CartItem.fromApiJson(Map<String, dynamic> j) => CartItem(
+        product: Product.fromApiJson(j['product'] as Map<String, dynamic>),
+        quantity: j['quantity'] as int,
       );
 }

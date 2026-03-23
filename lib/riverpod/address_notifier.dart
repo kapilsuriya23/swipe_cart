@@ -1,79 +1,95 @@
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../core/api_client.dart';
 import '../models/address_model.dart';
 
 class AddressNotifier extends Notifier<List<Address>> {
-  String? _userId;
-
   @override
   List<Address> build() => [];
 
-  String _key(String uid) => 'sr_addresses_$uid';
-
   Future<void> loadForUser(String userId) async {
-    _userId = userId;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key(userId));
-      if (raw != null) {
-        final list = jsonDecode(raw) as List<dynamic>;
-        state = list
-            .map((e) => Address.fromJson(e as Map<String, dynamic>))
-            .toList();
-        return;
-      }
-    } catch (_) {}
-    state = [];
+      final data = await ApiClient.get('/addresses');
+      state = _parseAddresses(data);
+    } catch (_) {
+      state = [];
+    }
   }
 
-  void clearForSession() {
-    _userId = null;
-    state = [];
+  void clearForSession() => state = [];
+
+  Future<void> _reload() async {
+    final data = await ApiClient.get('/addresses');
+    state = _parseAddresses(data);
   }
 
   Future<void> addAddress(Address address) async {
-    // If this is the first address, make it default automatically
-    final isFirst = state.isEmpty;
-    final toAdd = isFirst ? address.copyWith(isDefault: true) : address;
-    state = [...state, toAdd];
-    await _save();
+    try {
+      await ApiClient.post('/addresses', _addressBody(address));
+      await _reload();
+    } catch (_) {
+      final isFirst = state.isEmpty;
+      final toAdd = isFirst ? address.copyWith(isDefault: true) : address;
+      state = [...state, toAdd];
+    }
   }
 
-  Future<void> updateAddress(Address updated) async {
-    state = [
-      for (final a in state) a.id == updated.id ? updated : a,
-    ];
-    await _save();
+  Future<void> updateAddress(Address address) async {
+    try {
+      await ApiClient.put('/addresses/${address.id}', _addressBody(address));
+      await _reload();
+    } catch (_) {
+      state = [
+        for (final a in state) a.id == address.id ? address : a,
+      ];
+    }
   }
 
   Future<void> deleteAddress(String id) async {
-    final wasDefault = state.any((a) => a.id == id && a.isDefault);
-    state = state.where((a) => a.id != id).toList();
-    // If deleted address was default, promote the first remaining one
-    if (wasDefault && state.isNotEmpty) {
-      state = [
-        state.first.copyWith(isDefault: true),
-        ...state.skip(1),
-      ];
+    try {
+      await ApiClient.delete('/addresses/$id');
+      await _reload();
+    } catch (_) {
+      final wasDefault = state.any((a) => a.id == id && a.isDefault);
+      state = state.where((a) => a.id != id).toList();
+      if (wasDefault && state.isNotEmpty) {
+        state = [
+          state.first.copyWith(isDefault: true),
+          ...state.skip(1),
+        ];
+      }
     }
-    await _save();
   }
 
   Future<void> setDefault(String id) async {
-    state = [
-      for (final a in state) a.copyWith(isDefault: a.id == id),
-    ];
-    await _save();
+    try {
+      await ApiClient.patch('/addresses/$id/default');
+      await _reload();
+    } catch (_) {
+      state = [
+        for (final a in state) a.copyWith(isDefault: a.id == id),
+      ];
+    }
   }
 
-  Future<void> _save() async {
-    if (_userId == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final encoded = jsonEncode(state.map((a) => a.toJson()).toList());
-      await prefs.setString(_key(_userId!), encoded);
-    } catch (_) {}
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  Map<String, dynamic> _addressBody(Address a) => {
+        'label': a.label,
+        'fullName': a.fullName,
+        'phone': a.phone,
+        'line1': a.line1,
+        'line2': a.line2,
+        'city': a.city,
+        'state': a.state,
+        'postalCode': a.postalCode,
+        'country': a.country,
+      };
+
+  List<Address> _parseAddresses(Map<String, dynamic> data) {
+    final list = data['addresses'] as List<dynamic>? ?? [];
+    return list
+        .map((e) => Address.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }
 

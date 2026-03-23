@@ -13,7 +13,7 @@ class ApiException implements Exception {
 
 class ApiClient {
   // ── Change this to your backend URL ───────────────────────────────────────
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
+  static const String baseUrl = 'http://192.168.1.137:5000/api';
   // Use 10.0.2.2 for Android emulator (maps to localhost on your PC)
   // Use your PC's local IP (e.g. http://192.168.1.5:5000/api) for physical device
   // Use your Railway URL for production

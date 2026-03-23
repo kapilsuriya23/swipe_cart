@@ -1,4 +1,4 @@
-name: SwipeCart
+name: swipe_cart
 description: A Tinder-inspired clothing shopping app with swipe interactions.
 publish_to: 'none'
 version: 1.0.0+1

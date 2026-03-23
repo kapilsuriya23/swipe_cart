@@ -1,10 +1,10 @@
 class Address {
   final String id;
-  final String label; // e.g. 'Home', 'Work'
+  final String label;
   final String fullName;
   final String phone;
   final String line1;
-  final String line2; // optional
+  final String line2;
   final String city;
   final String state;
   final String postalCode;
@@ -39,21 +39,20 @@ class Address {
     String? postalCode,
     String? country,
     bool? isDefault,
-  }) {
-    return Address(
-      id: id,
-      label: label ?? this.label,
-      fullName: fullName ?? this.fullName,
-      phone: phone ?? this.phone,
-      line1: line1 ?? this.line1,
-      line2: line2 ?? this.line2,
-      city: city ?? this.city,
-      state: state ?? this.state,
-      postalCode: postalCode ?? this.postalCode,
-      country: country ?? this.country,
-      isDefault: isDefault ?? this.isDefault,
-    );
-  }
+  }) =>
+      Address(
+        id: id,
+        label: label ?? this.label,
+        fullName: fullName ?? this.fullName,
+        phone: phone ?? this.phone,
+        line1: line1 ?? this.line1,
+        line2: line2 ?? this.line2,
+        city: city ?? this.city,
+        state: state ?? this.state,
+        postalCode: postalCode ?? this.postalCode,
+        country: country ?? this.country,
+        isDefault: isDefault ?? this.isDefault,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -70,16 +69,16 @@ class Address {
       };
 
   factory Address.fromJson(Map<String, dynamic> j) => Address(
-        id: j['id'] as String,
-        label: j['label'] as String,
-        fullName: j['fullName'] as String,
+        id: j['id'].toString(),
+        label: (j['label'] as String?) ?? 'Home',
+        fullName: (j['fullName'] ?? j['full_name']) as String,
         phone: j['phone'] as String,
         line1: j['line1'] as String,
         line2: (j['line2'] as String?) ?? '',
         city: j['city'] as String,
         state: j['state'] as String,
-        postalCode: j['postalCode'] as String,
+        postalCode: (j['postalCode'] ?? j['postal_code']) as String,
         country: j['country'] as String,
-        isDefault: (j['isDefault'] as bool?) ?? false,
+        isDefault: ((j['isDefault'] ?? j['is_default']) as bool?) ?? false,
       );
 }

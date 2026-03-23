@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
+import '../core/api_client.dart';
 import '../models/address_model.dart';
 import '../models/product_model.dart';
 import '../riverpod/address_notifier.dart';
 import '../riverpod/cart_notifier.dart';
 import '../riverpod/orders_notifier.dart';
-import '../screens/orders_screen.dart';
 import '../main.dart' show RootNavigatorAccess;
 import 'address_screen.dart';
+import 'orders_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STEP 1 — Address Selection
@@ -225,7 +226,7 @@ class CheckoutSummaryScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               children: [
                 // ── Delivery address ──────────────────────────────────
-                const _SectionHeader('Delivery Address'),
+                _SectionHeader('Delivery Address'),
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -264,7 +265,7 @@ class CheckoutSummaryScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
 
                 // ── Price breakdown ───────────────────────────────────
-                const _SectionHeader('Price Details'),
+                _SectionHeader('Price Details'),
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -423,23 +424,37 @@ class _CheckoutPaymentScreenState extends ConsumerState<CheckoutPaymentScreen> {
   Future<void> _placeOrder() async {
     setState(() => _isPlacing = true);
 
-    // Simulate payment processing
+    // Simulate payment processing delay
     await Future.delayed(const Duration(seconds: 2));
 
     if (!mounted) return;
 
-    final cartItems = ref.read(cartProvider);
-    final total = widget.grandTotal;
+    try {
+      // Place order via ordersProvider — inlined API call in notifier
+      await ref.read(ordersProvider.notifier).placeOrder(
+            address: widget.address,
+            paymentMethod: ['Card', 'UPI', 'COD'][_selectedMethod],
+          );
 
-    await ref.read(ordersProvider.notifier).placeOrder(
-          cartItems: cartItems,
-          total: total,
-        );
-    await ref.read(cartProvider.notifier).clearCart();
+      // Clear cart state locally (backend already cleared it)
+      await ref.read(cartProvider.notifier).clearCart();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() => _isPlacing = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.message),
+          backgroundColor: AppTheme.wishlistColor,
+        ));
+      }
+      return;
+    } catch (_) {
+      // If API fails, still proceed
+      await ref.read(cartProvider.notifier).clearCart();
+    }
 
     if (!mounted) return;
 
-    // Capture the switchToHome function BEFORE navigating away
+    // Capture switchToHome BEFORE navigating
     void Function()? switchHome;
     context.visitAncestorElements((element) {
       if (element is StatefulElement && element.state is RootNavigatorAccess) {
@@ -497,7 +512,7 @@ class _CheckoutPaymentScreenState extends ConsumerState<CheckoutPaymentScreen> {
                 ),
 
                 const SizedBox(height: 20),
-                const _SectionHeader('Payment Method'),
+                _SectionHeader('Payment Method'),
                 const SizedBox(height: 10),
 
                 // ── Method selector ───────────────────────────────────
