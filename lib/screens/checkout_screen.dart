@@ -905,7 +905,7 @@ class _BottomBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       decoration: const BoxDecoration(
-        color: AppTheme.darkGrey,
+        color: Color.fromARGB(255, 53, 53, 53),
         border: Border(top: BorderSide(color: AppTheme.cardBorder)),
       ),
       child: SizedBox(
