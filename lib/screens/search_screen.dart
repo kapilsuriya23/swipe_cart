@@ -333,8 +333,8 @@ class _SearchResultCard extends ConsumerWidget {
                       ScaffoldMessenger.of(context)
                         ..clearSnackBars()
                         ..showSnackBar(SnackBar(
-                          content: Text('🛒  Added to Cart',
-                              style: const TextStyle(
+                          content: const Text('🛒  Added to Cart',
+                              style: TextStyle(
                                   color: AppTheme.black,
                                   fontWeight: FontWeight.w700)),
                           backgroundColor: AppTheme.cartColor,

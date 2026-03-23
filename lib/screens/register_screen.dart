@@ -114,7 +114,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   fontWeight: FontWeight.w700,
                   letterSpacing: 2)),
           const SizedBox(height: 8),
-          Text('Join Swipe Right and discover\nyour perfect style.',
+          Text('Join Swipe Cart and discover\nyour perfect style.',
               style: GoogleFonts.dmSans(
                   color: AppTheme.grey, fontSize: 15, height: 1.5)),
         ],
@@ -235,8 +235,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
 }
 
-// ── Reusable auth text field ──────────────────────────────────────────────────
-
 class _AuthField extends StatelessWidget {
   final TextEditingController controller;
   final String label, hint;
@@ -262,10 +260,7 @@ class _AuthField extends StatelessWidget {
       children: [
         Text(label,
             style: GoogleFonts.dmMono(
-              color: AppTheme.grey,
-              fontSize: 11,
-              letterSpacing: 1.5,
-            )),
+                color: AppTheme.grey, fontSize: 11, letterSpacing: 1.5)),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
@@ -280,8 +275,7 @@ class _AuthField extends StatelessWidget {
             style: GoogleFonts.dmSans(color: AppTheme.white, fontSize: 15),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: GoogleFonts.dmSans(
-                  color: AppTheme.grey.withOpacity(0.5), fontSize: 15),
+              hintStyle: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 15),
               prefixIcon: Icon(icon, color: AppTheme.grey, size: 20),
               suffixIcon: suffixIcon,
               border: InputBorder.none,

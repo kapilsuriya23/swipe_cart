@@ -225,7 +225,7 @@ class CheckoutSummaryScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               children: [
                 // ── Delivery address ──────────────────────────────────
-                _SectionHeader('Delivery Address'),
+                const _SectionHeader('Delivery Address'),
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -264,7 +264,7 @@ class CheckoutSummaryScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
 
                 // ── Price breakdown ───────────────────────────────────
-                _SectionHeader('Price Details'),
+                const _SectionHeader('Price Details'),
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -497,7 +497,7 @@ class _CheckoutPaymentScreenState extends ConsumerState<CheckoutPaymentScreen> {
                 ),
 
                 const SizedBox(height: 20),
-                _SectionHeader('Payment Method'),
+                const _SectionHeader('Payment Method'),
                 const SizedBox(height: 10),
 
                 // ── Method selector ───────────────────────────────────

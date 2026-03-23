@@ -70,7 +70,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _isLoading = false;
       _errorMessage = result.success ? null : result.error;
     });
-    // On success authProvider state changes → AuthGate rebuilds → RootNavigator shown
   }
 
   @override
@@ -106,7 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget _buildBranding() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('SWIPE RIGHT',
+          Text('SWIPE CART',
               style: GoogleFonts.dmMono(
                   color: AppTheme.white,
                   fontSize: 28,
@@ -214,13 +213,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: RichText(
             text: TextSpan(
               style: GoogleFonts.dmSans(fontSize: 14),
-              children: const [
+              children: [
                 TextSpan(
                     text: "Don't have an account? ",
-                    style: TextStyle(color: AppTheme.grey)),
+                    style: const TextStyle(color: AppTheme.grey)),
                 TextSpan(
                     text: 'Sign Up',
-                    style: TextStyle(
+                    style: const TextStyle(
                         color: AppTheme.white, fontWeight: FontWeight.w700)),
               ],
             ),
@@ -228,8 +227,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
 }
-
-// ── Reusable auth text field ──────────────────────────────────────────────────
 
 class _AuthField extends StatelessWidget {
   final TextEditingController controller;
@@ -256,7 +253,7 @@ class _AuthField extends StatelessWidget {
       children: [
         Text(label,
             style: GoogleFonts.dmMono(
-                color: AppTheme.grey, fontSize: 12, letterSpacing: 1.5)),
+                color: AppTheme.grey, fontSize: 11, letterSpacing: 1.5)),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
@@ -271,8 +268,7 @@ class _AuthField extends StatelessWidget {
             style: GoogleFonts.dmSans(color: AppTheme.white, fontSize: 15),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: GoogleFonts.dmSans(
-                  color: AppTheme.grey.withOpacity(0.5), fontSize: 15),
+              hintStyle: GoogleFonts.dmSans(color: AppTheme.grey, fontSize: 15),
               prefixIcon: Icon(icon, color: AppTheme.grey, size: 20),
               suffixIcon: suffixIcon,
               border: InputBorder.none,

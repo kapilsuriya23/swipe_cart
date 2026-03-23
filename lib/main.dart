@@ -15,8 +15,6 @@ import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'widgets/bottom_navbar.dart';
-import 'riverpod/orders_notifier.dart';
-import 'riverpod/address_notifier.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -91,8 +89,6 @@ class _AuthGateState extends ConsumerState<AuthGate> {
               if (!mounted) return;
               ref.read(cartProvider.notifier).loadForUser(userId);
               ref.read(wishlistProvider.notifier).loadForUser(userId);
-              ref.read(ordersProvider.notifier).loadForUser(userId);
-              ref.read(addressProvider.notifier).loadForUser(userId);
             });
           }
           return const RootNavigator();
@@ -105,9 +101,6 @@ class _AuthGateState extends ConsumerState<AuthGate> {
             if (!mounted) return;
             ref.read(cartProvider.notifier).clearForSession();
             ref.read(wishlistProvider.notifier).clearForSession();
-            ref.read(ordersProvider.notifier).clearForSession();
-            ref.read(addressProvider.notifier).clearForSession();
-
             // Show onboarding again on next logout
             setState(() => _showOnboarding = true);
           });
@@ -177,9 +170,10 @@ class _RootNavigatorState extends State<RootNavigator>
   /// Called by CategoryScreen after it sets the product filter.
   /// Switches the bottom nav to the Home tab (index 0).
   @override
-  void switchToHome() {
-    setState(() => _currentIndex = 0);
-  }
+  void switchToHome() => setState(() => _currentIndex = 0);
+
+  @override
+  void switchToTab(int index) => setState(() => _currentIndex = index);
 
   @override
   Widget build(BuildContext context) {
@@ -200,4 +194,5 @@ class _RootNavigatorState extends State<RootNavigator>
 /// findAncestorStateOfType<RootNavigatorAccess>().
 abstract class RootNavigatorAccess {
   void switchToHome();
+  void switchToTab(int index);
 }
