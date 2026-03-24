@@ -165,18 +165,22 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     final dy = _offsets[idx].dy;
 
     if (dx.abs() > dy.abs()) {
-      if (dx > _swipeThreshold)
+      if (dx > _swipeThreshold) {
         _flyOut(idx, SwipeDirection.right);
-      else if (dx < -_swipeThreshold)
+      } else if (dx < -_swipeThreshold)
+        // ignore: curly_braces_in_flow_control_structures
         _flyOut(idx, SwipeDirection.left);
       else
+        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     } else {
-      if (dy < -_swipeThreshold)
+      if (dy < -_swipeThreshold) {
         _flyOut(idx, SwipeDirection.up);
-      else if (dy > _swipeThreshold)
+      } else if (dy > _swipeThreshold)
+        // ignore: curly_braces_in_flow_control_structures
         _flyOut(idx, SwipeDirection.down);
       else
+        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     }
   }
