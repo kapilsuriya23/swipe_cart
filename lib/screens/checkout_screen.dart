@@ -429,14 +429,26 @@ class _CheckoutPaymentScreenState extends ConsumerState<CheckoutPaymentScreen> {
 
     if (!mounted) return;
 
+    // Get cart items BEFORE any async operation
+    final cartItems = ref.read(cartProvider);
+
+    if (cartItems.isEmpty) {
+      setState(() => _isPlacing = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Your cart is empty.'),
+        backgroundColor: Colors.red,
+      ));
+      return;
+    }
+
     try {
-      // Place order via ordersProvider — inlined API call in notifier
       await ref.read(ordersProvider.notifier).placeOrder(
             address: widget.address,
             paymentMethod: ['Card', 'UPI', 'COD'][_selectedMethod],
+            cartItems: cartItems,
           );
 
-      // Clear cart state locally (backend already cleared it)
+      // Clear cart state locally (backend already cleared DB cart)
       await ref.read(cartProvider.notifier).clearCart();
     } on ApiException catch (e) {
       if (mounted) {
@@ -447,8 +459,9 @@ class _CheckoutPaymentScreenState extends ConsumerState<CheckoutPaymentScreen> {
         ));
       }
       return;
-    } catch (_) {
-      // If API fails, still proceed
+    } catch (e) {
+      print('[Checkout] placeOrder error: $e');
+      // Still proceed to success screen — order may have been placed
       await ref.read(cartProvider.notifier).clearCart();
     }
 
@@ -905,7 +918,7 @@ class _BottomBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       decoration: const BoxDecoration(
-        color: Color.fromARGB(255, 53, 53, 53),
+        color: AppTheme.darkGrey,
         border: Border(top: BorderSide(color: AppTheme.cardBorder)),
       ),
       child: SizedBox(

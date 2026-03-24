@@ -10,7 +10,8 @@ class WishlistNotifier extends Notifier<List<Product>> {
     try {
       final data = await ApiClient.get('/wishlist');
       state = _parseProducts(data);
-    } catch (_) {
+    } catch (e) {
+      print('[Wishlist] loadForUser error: $e');
       state = [];
     }
   }
@@ -20,28 +21,42 @@ class WishlistNotifier extends Notifier<List<Product>> {
   bool isInWishlist(Product product) => state.any((p) => p.id == product.id);
 
   Future<void> addToWishlist(Product product) async {
+    final productId = int.tryParse(product.id);
+    if (productId == null) {
+      print(
+          '[Wishlist] ERROR: product.id "${product.id}" is not a valid integer. '
+          'Products must be loaded from API.');
+      if (!isInWishlist(product)) state = [...state, product];
+      return;
+    }
+
     try {
-      final data = await ApiClient.post('/wishlist', {'productId': product.id});
+      final data = await ApiClient.post('/wishlist', {'productId': productId});
       state = _parseProducts(data);
-    } catch (_) {
+    } catch (e) {
+      print('[Wishlist] addToWishlist error: $e');
       if (!isInWishlist(product)) state = [...state, product];
     }
   }
 
   Future<void> removeFromWishlist(Product product) async {
+    // Optimistic remove
+    state = state.where((p) => p.id != product.id).toList();
     try {
       final data = await ApiClient.delete('/wishlist/${product.id}');
       state = _parseProducts(data);
-    } catch (_) {
-      state = state.where((p) => p.id != product.id).toList();
+    } catch (e) {
+      print('[Wishlist] removeFromWishlist error: $e');
     }
   }
 
   Future<void> clearWishlist() async {
+    state = [];
     try {
       await ApiClient.delete('/wishlist');
-    } catch (_) {}
-    state = [];
+    } catch (e) {
+      print('[Wishlist] clearWishlist error: $e');
+    }
   }
 
   List<Product> _parseProducts(Map<String, dynamic> data) {

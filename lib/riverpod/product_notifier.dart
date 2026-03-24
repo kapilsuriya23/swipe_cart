@@ -7,35 +7,39 @@ class ProductState {
   final List<Product> currentBatch;
   final int batchIndex;
   final String? selectedSection;
+  final bool isLoading;
 
   const ProductState({
     required this.currentBatch,
     required this.batchIndex,
     this.selectedSection,
+    this.isLoading = false,
   });
 }
 
 class ProductNotifier extends Notifier<ProductState> {
   static const _batchSize = 4;
-  List<Product> _all = List<Product>.from(dummyProducts);
+  List<Product> _all = [];
+  bool _apiLoaded = false;
 
   List<Product> _pool(String? section) {
-    if (section == null) return _all;
-    return _all.where((p) => p.section == section).toList();
+    final source = _apiLoaded ? _all : dummyProducts;
+    if (section == null) return source;
+    return source.where((p) => p.section == section).toList();
   }
 
   @override
   ProductState build() {
-    _loadFromApi();
-    final pool = _pool(null);
-    final end = _batchSize.clamp(0, pool.length);
-    return ProductState(
-      currentBatch: List<Product>.from(pool.sublist(0, end)),
-      batchIndex: end,
+    // Show loading state, fetch from API immediately
+    _fetchFromApi();
+    return const ProductState(
+      currentBatch: [],
+      batchIndex: 0,
+      isLoading: true,
     );
   }
 
-  Future<void> _loadFromApi() async {
+  Future<void> _fetchFromApi() async {
     try {
       final data = await ApiClient.get('/products', auth: false);
       final list = data['products'] as List<dynamic>? ?? [];
@@ -45,6 +49,7 @@ class ProductNotifier extends Notifier<ProductState> {
 
       if (products.isNotEmpty) {
         _all = products;
+        _apiLoaded = true;
         final section = state.selectedSection;
         final pool = _pool(section);
         final end = _batchSize.clamp(0, pool.length);
@@ -52,9 +57,28 @@ class ProductNotifier extends Notifier<ProductState> {
           currentBatch: List<Product>.from(pool.sublist(0, end)),
           batchIndex: end,
           selectedSection: section,
+          isLoading: false,
         );
+      } else {
+        // API returned empty — fall back to dummy
+        _useDummyData();
       }
-    } catch (_) {}
+    } catch (e) {
+      print('[ProductNotifier] API load failed: $e — using local data');
+      _useDummyData();
+    }
+  }
+
+  void _useDummyData() {
+    _all = List<Product>.from(dummyProducts);
+    _apiLoaded = false;
+    final pool = _pool(null);
+    final end = _batchSize.clamp(0, pool.length);
+    state = ProductState(
+      currentBatch: List<Product>.from(pool.sublist(0, end)),
+      batchIndex: end,
+      isLoading: false,
+    );
   }
 
   void filterBySection(String section) {
@@ -64,6 +88,7 @@ class ProductNotifier extends Notifier<ProductState> {
       currentBatch: List<Product>.from(pool.sublist(0, end)),
       batchIndex: end,
       selectedSection: section,
+      isLoading: false,
     );
   }
 
@@ -73,6 +98,7 @@ class ProductNotifier extends Notifier<ProductState> {
     state = ProductState(
       currentBatch: List<Product>.from(pool.sublist(0, end)),
       batchIndex: end,
+      isLoading: false,
     );
   }
 
@@ -85,6 +111,7 @@ class ProductNotifier extends Notifier<ProductState> {
       currentBatch: List<Product>.from(pool.sublist(idx, end)),
       batchIndex: end,
       selectedSection: state.selectedSection,
+      isLoading: false,
     );
   }
 
@@ -96,11 +123,14 @@ class ProductNotifier extends Notifier<ProductState> {
         currentBatch: updated,
         batchIndex: state.batchIndex,
         selectedSection: state.selectedSection,
+        isLoading: false,
       );
     }
   }
 
-  List<Product> getAllProducts() => List<Product>.unmodifiable(_all);
+  bool get isApiLoaded => _apiLoaded;
+  List<Product> getAllProducts() =>
+      List<Product>.unmodifiable(_apiLoaded ? _all : dummyProducts);
   List<Product> get currentBatch => state.currentBatch;
   String? get selectedSection => state.selectedSection;
 }

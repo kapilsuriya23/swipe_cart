@@ -10,7 +10,8 @@ class AddressNotifier extends Notifier<List<Address>> {
     try {
       final data = await ApiClient.get('/addresses');
       state = _parseAddresses(data);
-    } catch (_) {
+    } catch (e) {
+      print('[AddressNotifier] loadForUser error: $e');
       state = [];
     }
   }
@@ -24,9 +25,10 @@ class AddressNotifier extends Notifier<List<Address>> {
 
   Future<void> addAddress(Address address) async {
     try {
-      await ApiClient.post('/addresses', _addressBody(address));
+      await ApiClient.post('/addresses', _toBody(address));
       await _reload();
-    } catch (_) {
+    } catch (e) {
+      print('[AddressNotifier] addAddress error: $e');
       final isFirst = state.isEmpty;
       final toAdd = isFirst ? address.copyWith(isDefault: true) : address;
       state = [...state, toAdd];
@@ -35,12 +37,11 @@ class AddressNotifier extends Notifier<List<Address>> {
 
   Future<void> updateAddress(Address address) async {
     try {
-      await ApiClient.put('/addresses/${address.id}', _addressBody(address));
+      await ApiClient.put('/addresses/${address.id}', _toBody(address));
       await _reload();
-    } catch (_) {
-      state = [
-        for (final a in state) a.id == address.id ? address : a,
-      ];
+    } catch (e) {
+      print('[AddressNotifier] updateAddress error: $e');
+      state = [for (final a in state) a.id == address.id ? address : a];
     }
   }
 
@@ -48,14 +49,12 @@ class AddressNotifier extends Notifier<List<Address>> {
     try {
       await ApiClient.delete('/addresses/$id');
       await _reload();
-    } catch (_) {
+    } catch (e) {
+      print('[AddressNotifier] deleteAddress error: $e');
       final wasDefault = state.any((a) => a.id == id && a.isDefault);
       state = state.where((a) => a.id != id).toList();
       if (wasDefault && state.isNotEmpty) {
-        state = [
-          state.first.copyWith(isDefault: true),
-          ...state.skip(1),
-        ];
+        state = [state.first.copyWith(isDefault: true), ...state.skip(1)];
       }
     }
   }
@@ -64,16 +63,13 @@ class AddressNotifier extends Notifier<List<Address>> {
     try {
       await ApiClient.patch('/addresses/$id/default');
       await _reload();
-    } catch (_) {
-      state = [
-        for (final a in state) a.copyWith(isDefault: a.id == id),
-      ];
+    } catch (e) {
+      print('[AddressNotifier] setDefault error: $e');
+      state = [for (final a in state) a.copyWith(isDefault: a.id == id)];
     }
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
-
-  Map<String, dynamic> _addressBody(Address a) => {
+  Map<String, dynamic> _toBody(Address a) => {
         'label': a.label,
         'fullName': a.fullName,
         'phone': a.phone,

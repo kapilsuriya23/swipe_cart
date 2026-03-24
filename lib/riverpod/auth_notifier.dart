@@ -31,7 +31,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         final data = await ApiClient.get('/auth/me');
         final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
         return AuthState(currentUser: user, isInitializing: false);
-      } catch (_) {
+      } catch (e) {
+        print('[AuthNotifier] Session restore failed: $e');
         await ApiClient.clearToken();
       }
     }
@@ -58,7 +59,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       return AuthResult.ok();
     } on ApiException catch (e) {
       return AuthResult.fail(e.message);
-    } catch (_) {
+    } catch (e) {
+      print('[AuthNotifier] register error: $e');
       return AuthResult.fail('Registration failed. Please try again.');
     }
   }
@@ -85,7 +87,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       return AuthResult.ok();
     } on ApiException catch (e) {
       return AuthResult.fail(e.message);
-    } catch (_) {
+    } catch (e) {
+      print('[AuthNotifier] login error: $e');
       return AuthResult.fail('Login failed. Please try again.');
     }
   }
@@ -109,7 +112,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       return AuthResult.ok();
     } on ApiException catch (e) {
       return AuthResult.fail(e.message);
-    } catch (_) {
+    } catch (e) {
+      print('[AuthNotifier] updateProfile error: $e');
       return AuthResult.fail('Update failed. Please try again.');
     }
   }

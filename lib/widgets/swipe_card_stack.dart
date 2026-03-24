@@ -107,9 +107,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     }
 
     _visibleIds.clear();
-    for (final c in _flyControllers) {
-      c.reset();
-    }
+    for (final c in _flyControllers) c.reset();
 
     for (int i = 0; i < _slotCount; i++) {
       _slots[i] = null;
@@ -145,9 +143,7 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
 
   @override
   void dispose() {
-    for (final c in _flyControllers) {
-      c.dispose();
-    }
+    for (final c in _flyControllers) c.dispose();
     super.dispose();
   }
 
@@ -169,22 +165,18 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     final dy = _offsets[idx].dy;
 
     if (dx.abs() > dy.abs()) {
-      if (dx > _swipeThreshold) {
+      if (dx > _swipeThreshold)
         _flyOut(idx, SwipeDirection.right);
-      } else if (dx < -_swipeThreshold)
-        // ignore: curly_braces_in_flow_control_structures
+      else if (dx < -_swipeThreshold)
         _flyOut(idx, SwipeDirection.left);
       else
-        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     } else {
-      if (dy < -_swipeThreshold) {
+      if (dy < -_swipeThreshold)
         _flyOut(idx, SwipeDirection.up);
-      } else if (dy > _swipeThreshold)
-        // ignore: curly_braces_in_flow_control_structures
+      else if (dy > _swipeThreshold)
         _flyOut(idx, SwipeDirection.down);
       else
-        // ignore: curly_braces_in_flow_control_structures
         _snapBack(idx);
     }
   }
@@ -248,12 +240,15 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
       case SwipeDirection.left:
       case SwipeDirection.right:
         wishlist.addToWishlist(product);
+        _showSnackbar('❤️  Added to Wishlist', AppTheme.wishlistColor);
         break;
       case SwipeDirection.up:
         cart.addToCart(product);
+        _showSnackbar('🛒  Added to Cart', AppTheme.cartColor);
         break;
       case SwipeDirection.down:
         // Refresh — advance past current cards and fill with new ones
+        _showSnackbar('🔄  New Products Loaded', AppTheme.white);
         setState(() => _fillAllSlots(advance: true));
         return;
       case SwipeDirection.none:
@@ -274,19 +269,58 @@ class _SwipeCardStackState extends ConsumerState<SwipeCardStack>
     _flyControllers[idx].reset();
   }
 
+  void _showSnackbar(String msg, Color color) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg,
+          style: const TextStyle(
+              color: AppTheme.black, fontWeight: FontWeight.w700)),
+      backgroundColor: color,
+      duration: const Duration(milliseconds: 1400),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    ));
+  }
+
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    // Watch provider — react to category filter changes
+    // Watch provider — react to category filter changes AND loading state
     final providerState = ref.watch(productProvider);
     final section = providerState.selectedSection;
+
+    // Show loading while fetching from API
+    if (providerState.isLoading) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: AppTheme.white, strokeWidth: 2),
+            SizedBox(height: 16),
+            Text('Loading products...'),
+          ],
+        ),
+      );
+    }
 
     // If category changed externally (from category screen), resync
     if (section != _lastSection) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _syncWithProvider();
+          setState(() {});
+        }
+      });
+    }
+
+    // If pool is empty but provider now has products, reload
+    if (_pool.isEmpty && providerState.currentBatch.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _syncWithProvider(initial: true);
           setState(() {});
         }
       });

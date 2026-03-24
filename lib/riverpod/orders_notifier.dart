@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api_client.dart';
 import '../models/order_model.dart';
 import '../models/address_model.dart';
+import '../models/product_model.dart';
 
 export '../models/order_model.dart';
 
@@ -13,7 +14,8 @@ class OrdersNotifier extends Notifier<List<Order>> {
     try {
       final data = await ApiClient.get('/orders');
       state = _parseOrders(data);
-    } catch (_) {
+    } catch (e) {
+      print('[Orders] loadForUser error: $e');
       state = [];
     }
   }
@@ -23,8 +25,20 @@ class OrdersNotifier extends Notifier<List<Order>> {
   Future<void> placeOrder({
     required Address address,
     required String paymentMethod,
+    required List<CartItem> cartItems, // pass cart items directly
   }) async {
     try {
+      // Send cart items directly to backend — don't rely on DB cart
+      final items = cartItems
+          .map((item) => {
+                'productId': int.tryParse(item.product.id) ?? item.product.id,
+                'name': item.product.name,
+                'price': item.product.price,
+                'imageUrl': item.product.imageUrl,
+                'quantity': item.quantity,
+              })
+          .toList();
+
       await ApiClient.post('/orders', {
         'address': {
           'fullName': address.fullName,
@@ -37,10 +51,16 @@ class OrdersNotifier extends Notifier<List<Order>> {
           'country': address.country,
         },
         'paymentMethod': paymentMethod,
+        'items': items,
       });
+
+      // Reload orders from backend
       final data = await ApiClient.get('/orders');
       state = _parseOrders(data);
-    } catch (_) {}
+    } catch (e) {
+      print('[Orders] placeOrder error: $e');
+      rethrow;
+    }
   }
 
   List<Order> _parseOrders(Map<String, dynamic> data) {
