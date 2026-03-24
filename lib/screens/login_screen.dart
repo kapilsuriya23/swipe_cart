@@ -213,13 +213,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: RichText(
             text: TextSpan(
               style: GoogleFonts.dmSans(fontSize: 14),
-              children: [
+              children: const [
                 TextSpan(
                     text: "Don't have an account? ",
-                    style: const TextStyle(color: AppTheme.grey)),
+                    style: TextStyle(color: AppTheme.grey)),
                 TextSpan(
                     text: 'Sign Up',
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppTheme.white, fontWeight: FontWeight.w700)),
               ],
             ),
